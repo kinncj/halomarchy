@@ -67,18 +67,19 @@ ai status                  # what's running
 
 | Workload | Result |
 |---|---|
-| **Qwen3.8-27B** Q4 (Ollama, 100% GPU) | **18.3–18.6 tok/s** generation, 122 tok/s prefill |
-| **Qwen3.8-27B** Q4 (Lemonade) | 17.5–17.6 tok/s (includes HTTP overhead) |
+| **Qwen3.8-27B** Q4 (Lemonade, llama.cpp **Vulkan**, f16 KV, MTP n=3) | **24.6 / 23.4 / 20.8 tok/s** at 8k / 16k / 32k |
+| …its time to first token | 32.4 s / 67.2 s / **163.8 s** at 8k / 16k / 32k |
+| Qwen3.8-27B Q4 on ROCm (Ollama / Lemonade, older config) | 18.3–18.6 / 17.5–17.6 tok/s |
 | **Qwen3.8-Flash-Next** IQ4_XS (Strata, sparse) | **49.6 / 55.4 / 47.7 tok/s** at 8k / 32k / 131k |
 | …its prefill | **~1,100 tok/s, flat from 8k to 131k** |
 | …its time to first token | **7.9 s / 31 s / 116 s** vs the dense path's 32.4 s / 163.8 s / cannot run |
 | 4-bit LoRA, Qwen3-0.6B | 5 steps in **1.5 s**, 0.71 GiB peak |
-| GPU memory addressable | **54.9 GiB** GTT of 128 GB unified |
+| GPU memory addressable | **112 GiB** GTT of 128 GB unified, raised via `/etc/modprobe.d` (default is ~55 GiB) |
 
-Generation on a dense 27B is **memory-bandwidth-bound** — no quant variant, MTP
-build or attention flag moves it. Measured both ways: two independent engines
-land within 2.6% of each other on the same model, which is what a bandwidth wall
-looks like.
+Generation on a dense 27B is **memory-bandwidth-bound**: the levers that move it
+are small and measured. On Vulkan, **f16 KV beats q8_0 by 10.4%** (quantised KV is
+a decode *penalty* here) and MTP at n=3 adds ~8% over no speculation; n=4 measured
+*worse* than 3. The ROCm engines sat ~25% lower on the same model.
 
 **A sparse model is the way past it, and it is measured too.** Qwen3.8-Flash-Next
 routes 10 of 512 experts per token, so decode reads a fraction of the weights:

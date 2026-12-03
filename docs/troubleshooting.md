@@ -241,9 +241,11 @@ more resident. On Strix Halo, `mem_info_vram_*` reflects the GTT/VRAM carve-out,
 
 ---
 
-## Inference feels slow (~18 tok/s on a 27B)
+## Inference feels slow (~18-25 tok/s on a 27B)
 
-That is the hardware ceiling, not a misconfiguration. Generation on a dense
+That is the hardware ceiling, not a misconfiguration. ~18 tok/s is the ROCm
+path; Lemonade on **Vulkan with f16 KV and MTP n=3** measures 24.6. Below that,
+check for q8_0 KV — it is a decode penalty on this hardware. Generation on a dense
 27B at Q4 is **memory-bandwidth-bound**: every token re-reads ~17 GB of
 weights. Quantisation variant, MTP weights and flash attention do not change it.
 
