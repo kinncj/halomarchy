@@ -65,6 +65,8 @@ ai status                  # what's running
 
 ## Measured on this hardware
 
+**[Qwen4-35B-A3B on this laptop: the recipe, the numbers and the setup →](https://kinncj.github.io/halomarchy/)**
+
 | Workload | Result |
 |---|---|
 | **Qwen4-35B-A3B** (sparse MoE, Lemonade + **Halogen**) — the default | **106 tok/s** decode, ~3,100 tok/s prefill, **21.7 GiB** resident |

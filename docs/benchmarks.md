@@ -4,9 +4,22 @@ Ryzen AI MAX+ PRO 395 · Radeon 8060S (gfx1151) · 128 GB unified.
 
 ## Inference — Qwen4-35B-A3B (sparse MoE): the default
 
+Exactly what runs:
+
+| | |
+|---|---|
+| Server | Lemonade **2026.50.10** (upstream embeddable Linux build) |
+| Engine | **Halogen 0.22.4**, ROCm container `halogen:rocm` (image `sha256:c91a93e8…`) |
+| Model | `Qwen4-35B-A3B-Halogen` = `peonist-ai/halogen-qwen4-35b-a3b-ht4` |
+| Quantization | Halogen **HT4** (4-bit) weights 18.4 GB · n-gram (PLE) table 20.5 GB, read from SSD through the page cache · speculative drafter 0.5 GB · vision 0.9 GB |
+| Context | 262,144 |
+| Requests | `temperature 0`, `reasoning_effort: none` |
+
 Measured 2026-12-13 on AC + the `performance` profile, through the same request
-harness for every engine (decode from `usage.completion_tokens`, never SSE chunks),
-runs 2-3 of 3:
+harness for every engine, runs 2-3 of 3. **Decode** is `usage.completion_tokens` over
+wall time for a non-streaming 800-token **prose** answer (a technical essay), never SSE
+chunks. Code decodes faster than prose with a speculative drafter, because more of
+its tokens are guessed right; this table is the prose figure.
 
 | Engine · model | Decode | Prefill @2.6k / 8.7k / 16.9k | First answer @31k / 60k / 110k |
 |---|---|---|---|

@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>halomarchy · Qwen4-35B-A3B on a Strix Halo laptop</title>
+<meta name="description" content="Qwen4-35B-A3B at 106 tok/s on a Ryzen AI Max+ PRO 395 laptop: every version, quant and method, and the one gotcha that hides the model.">
+<meta property="og:title" content="Qwen4-35B-A3B on a Strix Halo laptop, measured">
+<meta property="og:description" content="106 tok/s, 10.5 s to first answer at 31k, 21.7 GiB, 5/5 needles at 243k. Lemonade + Halogen, exact versions and method.">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230b0b0b'/%3E%3Crect x='3' y='3' width='4' height='10' fill='%235FD7D7'/%3E%3Crect x='9' y='3' width='4' height='10' fill='%235FD7D7'/%3E%3Crect x='7' y='7' width='2' height='2' fill='%235FD7D7'/%3E%3C/svg%3E">
+<script>
+  // Before paint, so the page never flashes the wrong scheme.
+  (function () {
+    var s = null; try { s = localStorage.getItem('hm-scheme'); } catch (e) {}
+    if (!s) s = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.dataset.scheme = s;
+  })();
+</script>
+<style>
+:root {
+  --page: #f4f4f2; --surface: #ffffff; --surface-2: #f7f7f5;
+  --ink: #101010; --ink-2: #52514e; --muted: #77756f;
+  --grid: #e8e7e1; --axis: #c8c7c0;
+  --border: rgba(16,16,16,.10); --border-strong: rgba(16,16,16,.18);
+  --accent: #0b7a7a; --accent-ink: #ffffff; --accent-soft: rgba(11,122,122,.10);
+  --context: #c3c2b7; --warn: #b5730a; --warn-soft: rgba(217,149,10,.12);
+  --logo: #0b7a7a; --logo-2: #52514e; --logo-3: #77756f;
+  --shadow: 0 1px 2px rgba(16,16,16,.04), 0 8px 24px -12px rgba(16,16,16,.18);
+  --glow: none;
+  --ease: cubic-bezier(.22,1,.36,1);
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+  --sans: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+[data-scheme='dark'] {
+  --page: #0b0b0b; --surface: #151515; --surface-2: #1c1c1c;
+  --ink: #f5f5f3; --ink-2: #c3c2b7; --muted: #898781;
+  --grid: #262626; --axis: #383835;
+  --border: rgba(255,255,255,.10); --border-strong: rgba(255,255,255,.18);
+  --accent: #5FD7D7; --accent-ink: #0b0b0b; --accent-soft: rgba(95,215,215,.12);
+  --context: #4a4a47; --warn: #fab219; --warn-soft: rgba(250,178,25,.10);
+  --logo: #5FD7D7; --logo-2: #9aa4ad; --logo-3: #6e7681;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 32px -16px rgba(0,0,0,.8);
+  --glow: 0 0 0 1px rgba(95,215,215,.35), 0 0 56px -12px rgba(95,215,215,.35);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.6 var(--sans);
+  letter-spacing: -.005em; transition: background-color 240ms var(--ease), color 240ms var(--ease); }
+::selection { background: var(--accent); color: var(--accent-ink); }
+a { color: var(--accent); text-underline-offset: 3px; }
+code, pre, .mono { font-family: var(--mono); }
+code { font-size: .88em; background: var(--surface-2); border: 1px solid var(--border); padding: .05em .35em; border-radius: 4px; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+header.top { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--page) 82%, transparent); border-bottom: 1px solid var(--border); }
+header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 10px; padding-bottom: 10px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font-weight: 600; }
+.brand .mark { width: 26px; height: 26px; }
+.brand small { display: block; font: 500 10px/1.2 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+nav.links { display: flex; gap: 22px; }
+nav.links a { color: var(--ink-2); text-decoration: none; font-size: 14px; }
+nav.links a:hover { color: var(--ink); }
+.actions { display: flex; gap: 8px; }
+.icon-btn { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--ink); cursor: pointer; text-decoration: none; transition: transform 160ms var(--ease); }
+.icon-btn:active { transform: translateY(1px); }
+.icon-btn svg { width: 18px; height: 18px; }
+[data-scheme='dark'] .i-moon, [data-scheme='light'] .i-sun { display: none; }
+
+.eyebrow { font: 600 11px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 0 0 12px; }
+h1 { font-size: clamp(34px, 5.4vw, 56px); line-height: 1.05; font-weight: 500; letter-spacing: -.025em; margin: 0 0 18px; }
+h2 { font-size: clamp(26px, 3.2vw, 34px); line-height: 1.15; font-weight: 500; letter-spacing: -.02em; margin: 0 0 12px; }
+h3 { font-size: 18px; font-weight: 600; margin: 28px 0 8px; }
+.lede { font-size: 19px; color: var(--ink-2); max-width: 700px; margin: 0; }
+section { padding: 72px 0; border-top: 1px solid var(--border); }
+section > .wrap > p, .prose p { color: var(--ink-2); max-width: 720px; }
+
+.hero { padding: 64px 0 56px; position: relative; overflow: hidden; border-top: 0; }
+.hero-logo { width: min(560px, 100%); height: auto; display: block; margin: 0 0 40px; opacity: 0; animation: rise 900ms var(--ease) 80ms forwards; }
+.hero h1, .hero .lede, .hero .eyebrow { opacity: 0; animation: rise 900ms var(--ease) forwards; }
+.hero .eyebrow { animation-delay: 160ms; } .hero h1 { animation-delay: 240ms; } .hero .lede { animation-delay: 320ms; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.hero-grid { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 48px 48px; mask-image: radial-gradient(ellipse 70% 60% at 70% 30%, #000 10%, transparent 70%); opacity: .7; }
+
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 40px; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 18px 16px; box-shadow: var(--shadow); }
+.stat:first-child { box-shadow: var(--glow), var(--shadow); }
+.stat .v { font: 500 34px/1 var(--mono); letter-spacing: -.03em; color: var(--ink); }
+.stat .v span { font-size: 15px; color: var(--muted); margin-left: 4px; letter-spacing: 0; }
+.stat .k { margin-top: 10px; font-size: 13px; color: var(--ink-2); line-height: 1.4; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); padding: 24px; }
+.grid-2 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px; margin-top: 28px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font: 600 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+td.n, th.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.hi td { background: var(--accent-soft); }
+tr.hi td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.table-wrap { overflow-x: auto; margin-top: 20px; }
+.spec td:first-child { color: var(--muted); width: 190px; font-size: 13px; }
+.spec td:last-child { color: var(--ink); }
+
+/* Bars: one highlighted series against neutral context, labelled directly */
+.chart { margin-top: 24px; }
+.chart-title { font-weight: 600; font-size: 15px; margin: 0 0 2px; }
+.chart-sub { font-size: 13px; color: var(--muted); margin: 0 0 18px; }
+.bars { display: grid; gap: 10px; }
+.bar-row { display: grid; grid-template-columns: 210px 1fr 64px; align-items: center; gap: 12px; position: relative; }
+.bar-row .lbl { font-size: 13px; color: var(--ink-2); line-height: 1.3; }
+.bar-row .lbl b { color: var(--ink); font-weight: 600; }
+.bar-track { height: 22px; position: relative; border-left: 1px solid var(--axis); }
+.bar { position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); background: var(--context);
+  border-radius: 0 4px 4px 0; transform-origin: left; transform: scaleX(0); transition: transform 1s var(--ease); transition-delay: calc(var(--i,0) * 70ms); }
+.bar.on { background: var(--accent); }
+.chart.in .bar { transform: scaleX(1); }
+.bar-row .val { font: 500 14px/1 var(--mono); text-align: right; color: var(--ink); }
+.bar-row:hover .bar { filter: brightness(1.12); }
+.tip { position: fixed; z-index: 30; pointer-events: none; background: var(--ink); color: var(--page); font-size: 12px; line-height: 1.45;
+  padding: 8px 10px; border-radius: 6px; max-width: 260px; opacity: 0; transition: opacity 120ms; }
+.tip.show { opacity: 1; }
+.legend { display: flex; gap: 18px; font-size: 12px; color: var(--ink-2); margin: 0 0 14px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.pair { display: grid; gap: 4px; }
+.pair .bar-track { height: 14px; }
+
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 28px 0 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.steps > li { counter-increment: s; position: relative; padding: 20px 20px 20px 64px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.steps > li::before { content: counter(s, decimal-leading-zero); position: absolute; left: 20px; top: 19px; font: 600 13px/1 var(--mono); color: var(--accent); }
+.steps h4 { margin: 0 0 6px; font-size: 16px; }
+.steps p { overflow-wrap: anywhere; margin: 0 0 10px; color: var(--ink-2); font-size: 15px; }
+pre { position: relative; margin: 10px 0 0; padding: 14px 16px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+  overflow-x: auto; font-size: 13px; line-height: 1.6; color: var(--ink); }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+pre .c { color: var(--muted); }
+.copy { position: absolute; top: 8px; right: 8px; font: 500 11px/1 var(--mono); padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--ink-2); cursor: pointer; opacity: 0; transition: opacity 160ms; }
+pre:hover .copy, .copy:focus { opacity: 1; }
+.callout { margin-top: 28px; border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); background: var(--warn-soft); border-radius: 12px; padding: 20px 22px; }
+.callout .eyebrow { color: var(--warn); }
+.callout p { color: var(--ink-2); margin: 0 0 10px; }
+.note { font-size: 13px; color: var(--muted); margin-top: 14px; max-width: 760px; }
+
+footer { border-top: 1px solid var(--border); padding: 36px 0 56px; color: var(--muted); font-size: 13px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; }
+footer a { color: var(--ink-2); }
+
+@media (max-width: 860px) {
+  nav.links { display: none; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .grid-2 { grid-template-columns: 1fr; }
+  .bar-row { grid-template-columns: 1fr 56px; }
+  .bar-row .lbl { grid-column: 1 / -1; }
+  .steps > li { padding-left: 20px; padding-top: 44px; }
+  .card { padding: 16px; }
+  .spec tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .spec td { display: block; border: 0; padding: 2px 4px; width: auto !important; }
+  .spec td:first-child { font: 600 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .hero-logo, .hero h1, .hero .lede, .hero .eyebrow { animation: none; opacity: 1; }
+  .bar { transition: none; transform: none; }
+}
+@media (forced-colors: active) { .bar, .bar.on { background: CanvasText; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="halomarchy, top of page">
+      <svg class="mark" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="12" fill="var(--logo)"/><rect x="9" y="2" width="5" height="12" fill="var(--logo)"/><rect x="7" y="7" width="2" height="2" fill="var(--logo)"/></svg>
+      <span>halomarchy<small>AI + gaming on Strix Halo</small></span>
+    </a>
+    <nav class="links" aria-label="Sections">
+      <a href="#recipe">Recipe</a><a href="#numbers">Numbers</a><a href="#engines">Halogen vs Loom</a><a href="#setup">Setup</a><a href="#halomarchy">halomarchy</a>
+    </nav>
+    <div class="actions">
+      <a class="icon-btn" href="https://github.com/kinncj/halomarchy" target="_blank" rel="noreferrer" aria-label="halomarchy on GitHub">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+      </a>
+      <button class="icon-btn" id="scheme" type="button" aria-label="Toggle light or dark mode">
+        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div class="hero-grid"></div>
+  <div class="wrap">
+    <svg class="hero-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 912 224"  role="img" aria-label="halomarchy - AI and gaming on AMD Strix Halo, Arch / Omarchy">
+  <title>halomarchy</title>
+  <g fill="var(--logo)" shape-rendering="crispEdges">
+    <rect x="42" y="16" width="18" height="24"/>
+    <rect x="60" y="16" width="18" height="24"/>
+    <rect x="78" y="24" width="13" height="3"/>
+    <rect x="88" y="24" width="3" height="16"/>
+    <rect x="78" y="29" width="8" height="3"/>
+    <rect x="83" y="29" width="3" height="11"/>
+    <rect x="132" y="16" width="18" height="24"/>
+    <rect x="150" y="16" width="18" height="24"/>
+    <rect x="168" y="24" width="13" height="3"/>
+    <rect x="178" y="24" width="3" height="16"/>
+    <rect x="168" y="29" width="8" height="3"/>
+    <rect x="173" y="29" width="3" height="11"/>
+    <rect x="186" y="16" width="18" height="24"/>
+    <rect x="204" y="16" width="18" height="24"/>
+    <rect x="222" y="24" width="13" height="3"/>
+    <rect x="232" y="24" width="3" height="16"/>
+    <rect x="222" y="29" width="8" height="3"/>
+    <rect x="227" y="29" width="3" height="11"/>
+    <rect x="240" y="16" width="18" height="24"/>
+    <rect x="258" y="16" width="18" height="24"/>
+    <rect x="276" y="16" width="18" height="24"/>
+    <rect x="294" y="24" width="13" height="3"/>
+    <rect x="304" y="24" width="3" height="16"/>
+    <rect x="294" y="29" width="8" height="3"/>
+    <rect x="299" y="29" width="3" height="11"/>
+    <rect x="366" y="16" width="18" height="24"/>
+    <rect x="384" y="16" width="18" height="24"/>
+    <rect x="402" y="24" width="13" height="3"/>
+    <rect x="412" y="24" width="3" height="16"/>
+    <rect x="402" y="29" width="8" height="3"/>
+    <rect x="407" y="29" width="3" height="11"/>
+    <rect x="420" y="16" width="18" height="24"/>
+    <rect x="438" y="16" width="18" height="24"/>
+    <rect x="456" y="16" width="18" height="24"/>
+    <rect x="474" y="24" width="13" height="3"/>
+    <rect x="484" y="24" width="3" height="16"/>
+    <rect x="474" y="29" width="8" height="3"/>
+    <rect x="479" y="29" width="3" height="11"/>
+    <rect x="546" y="16" width="18" height="24"/>
+    <rect x="564" y="16" width="18" height="24"/>
+    <rect x="582" y="24" width="13" height="3"/>
+    <rect x="592" y="24" width="3" height="16"/>
+    <rect x="582" y="29" width="8" height="3"/>
+    <rect x="587" y="29" width="3" height="11"/>
+    <rect x="618" y="16" width="18" height="24"/>
+    <rect x="636" y="16" width="18" height="24"/>
+    <rect x="654" y="16" width="18" height="24"/>
+    <rect x="672" y="16" width="18" height="24"/>
+    <rect x="690" y="16" width="18" height="24"/>
+    <rect x="708" y="16" width="18" height="24"/>
+    <rect x="726" y="24" width="13" height="3"/>
+    <rect x="736" y="24" width="3" height="16"/>
+    <rect x="726" y="29" width="8" height="3"/>
+    <rect x="731" y="29" width="3" height="11"/>
+    <rect x="834" y="16" width="18" height="24"/>
+    <rect x="852" y="16" width="18" height="24"/>
+    <rect x="870" y="24" width="13" height="3"/>
+    <rect x="880" y="24" width="3" height="16"/>
+    <rect x="870" y="29" width="8" height="3"/>
+    <rect x="875" y="29" width="3" height="11"/>
+    <rect x="42" y="40" width="18" height="24"/>
+    <rect x="60" y="40" width="18" height="24"/>
+    <rect x="83" y="40" width="3" height="24"/>
+    <rect x="88" y="40" width="3" height="24"/>
+    <rect x="114" y="40" width="18" height="24"/>
+    <rect x="132" y="40" width="18" height="24"/>
+    <rect x="155" y="48" width="13" height="3"/>
+    <rect x="155" y="48" width="3" height="16"/>
+    <rect x="160" y="53" width="8" height="3"/>
+    <rect x="160" y="53" width="3" height="11"/>
+    <rect x="168" y="53" width="13" height="3"/>
+    <rect x="178" y="40" width="3" height="16"/>
+    <rect x="168" y="48" width="8" height="3"/>
+    <rect x="173" y="40" width="3" height="11"/>
+    <rect x="186" y="40" width="18" height="24"/>
+    <rect x="204" y="40" width="18" height="24"/>
+    <rect x="227" y="40" width="3" height="24"/>
+    <rect x="232" y="40" width="3" height="24"/>
+    <rect x="240" y="40" width="18" height="24"/>
+    <rect x="258" y="40" width="18" height="24"/>
+    <rect x="276" y="40" width="18" height="24"/>
+    <rect x="294" y="40" width="18" height="24"/>
+    <rect x="312" y="48" width="13" height="3"/>
+    <rect x="322" y="48" width="3" height="16"/>
+    <rect x="312" y="53" width="8" height="3"/>
+    <rect x="317" y="53" width="3" height="11"/>
+    <rect x="366" y="40" width="18" height="24"/>
+    <rect x="384" y="40" width="18" height="24"/>
+    <rect x="407" y="40" width="3" height="24"/>
+    <rect x="412" y="40" width="3" height="24"/>
+    <rect x="420" y="40" width="18" height="24"/>
+    <rect x="438" y="40" width="18" height="24"/>
+    <rect x="456" y="40" width="18" height="24"/>
+    <rect x="474" y="40" width="18" height="24"/>
+    <rect x="492" y="48" width="13" height="3"/>
+    <rect x="502" y="48" width="3" height="16"/>
+    <rect x="492" y="53" width="8" height="3"/>
+    <rect x="497" y="53" width="3" height="11"/>
+    <rect x="546" y="40" width="18" height="24"/>
+    <rect x="564" y="40" width="18" height="24"/>
+    <rect x="587" y="40" width="3" height="24"/>
+    <rect x="592" y="40" width="3" height="24"/>
+    <rect x="600" y="40" width="18" height="24"/>
+    <rect x="618" y="40" width="18" height="24"/>
+    <rect x="641" y="48" width="13" height="3"/>
+    <rect x="641" y="48" width="3" height="16"/>
+    <rect x="646" y="53" width="8" height="3"/>
+    <rect x="646" y="53" width="3" height="11"/>
+    <rect x="654" y="48" width="18" height="3"/>
+    <rect x="654" y="53" width="18" height="3"/>
+    <rect x="672" y="48" width="18" height="3"/>
+    <rect x="672" y="53" width="18" height="3"/>
+    <rect x="690" y="48" width="18" height="3"/>
+    <rect x="690" y="53" width="18" height="3"/>
+    <rect x="708" y="48" width="18" height="3"/>
+    <rect x="708" y="53" width="18" height="3"/>
+    <rect x="726" y="53" width="13" height="3"/>
+    <rect x="736" y="40" width="3" height="16"/>
+    <rect x="726" y="48" width="8" height="3"/>
+    <rect x="731" y="40" width="3" height="11"/>
+    <rect x="834" y="40" width="18" height="24"/>
+    <rect x="852" y="40" width="18" height="24"/>
+    <rect x="875" y="40" width="3" height="24"/>
+    <rect x="880" y="40" width="3" height="24"/>
+    <rect x="42" y="64" width="18" height="24"/>
+    <rect x="60" y="64" width="18" height="24"/>
+    <rect x="78" y="64" width="18" height="24"/>
+    <rect x="96" y="64" width="18" height="24"/>
+    <rect x="114" y="64" width="18" height="24"/>
+    <rect x="137" y="72" width="13" height="3"/>
+    <rect x="137" y="72" width="3" height="16"/>
+    <rect x="142" y="77" width="8" height="3"/>
+    <rect x="142" y="77" width="3" height="11"/>
+    <rect x="150" y="77" width="13" height="3"/>
+    <rect x="160" y="64" width="3" height="16"/>
+    <rect x="150" y="72" width="8" height="3"/>
+    <rect x="155" y="64" width="3" height="11"/>
+    <rect x="186" y="64" width="18" height="24"/>
+    <rect x="204" y="64" width="18" height="24"/>
+    <rect x="227" y="64" width="3" height="24"/>
+    <rect x="232" y="64" width="3" height="24"/>
+    <rect x="240" y="64" width="18" height="24"/>
+    <rect x="258" y="64" width="18" height="24"/>
+    <rect x="281" y="72" width="13" height="3"/>
+    <rect x="281" y="72" width="3" height="16"/>
+    <rect x="286" y="77" width="8" height="3"/>
+    <rect x="286" y="77" width="3" height="11"/>
+    <rect x="294" y="64" width="18" height="24"/>
+    <rect x="312" y="64" width="18" height="24"/>
+    <rect x="330" y="72" width="13" height="3"/>
+    <rect x="340" y="72" width="3" height="16"/>
+    <rect x="330" y="77" width="8" height="3"/>
+    <rect x="335" y="77" width="3" height="11"/>
+    <rect x="366" y="64" width="18" height="24"/>
+    <rect x="384" y="64" width="18" height="24"/>
+    <rect x="407" y="64" width="3" height="24"/>
+    <rect x="412" y="64" width="3" height="24"/>
+    <rect x="420" y="64" width="18" height="24"/>
+    <rect x="438" y="64" width="18" height="24"/>
+    <rect x="461" y="72" width="13" height="3"/>
+    <rect x="461" y="72" width="3" height="16"/>
+    <rect x="466" y="77" width="8" height="3"/>
+    <rect x="466" y="77" width="3" height="11"/>
+    <rect x="474" y="64" width="18" height="24"/>
+    <rect x="492" y="64" width="18" height="24"/>
+    <rect x="510" y="72" width="13" height="3"/>
+    <rect x="520" y="72" width="3" height="16"/>
+    <rect x="510" y="77" width="8" height="3"/>
+    <rect x="515" y="77" width="3" height="11"/>
+    <rect x="546" y="64" width="18" height="24"/>
+    <rect x="564" y="64" width="18" height="24"/>
+    <rect x="587" y="64" width="3" height="24"/>
+    <rect x="592" y="64" width="3" height="24"/>
+    <rect x="600" y="64" width="18" height="24"/>
+    <rect x="618" y="64" width="18" height="24"/>
+    <rect x="641" y="64" width="3" height="24"/>
+    <rect x="646" y="64" width="3" height="24"/>
+    <rect x="834" y="64" width="18" height="24"/>
+    <rect x="852" y="64" width="18" height="24"/>
+    <rect x="875" y="64" width="3" height="24"/>
+    <rect x="880" y="64" width="3" height="24"/>
+    <rect x="42" y="88" width="18" height="24"/>
+    <rect x="60" y="88" width="18" height="24"/>
+    <rect x="83" y="96" width="13" height="3"/>
+    <rect x="83" y="96" width="3" height="16"/>
+    <rect x="88" y="101" width="8" height="3"/>
+    <rect x="88" y="101" width="3" height="11"/>
+    <rect x="96" y="96" width="18" height="3"/>
+    <rect x="96" y="101" width="18" height="3"/>
+    <rect x="114" y="88" width="18" height="24"/>
+    <rect x="132" y="88" width="18" height="24"/>
+    <rect x="150" y="96" width="13" height="3"/>
+    <rect x="160" y="96" width="3" height="16"/>
+    <rect x="150" y="101" width="8" height="3"/>
+    <rect x="155" y="101" width="3" height="11"/>
+    <rect x="186" y="88" width="18" height="24"/>
+    <rect x="204" y="88" width="18" height="24"/>
+    <rect x="227" y="88" width="3" height="24"/>
+    <rect x="232" y="88" width="3" height="24"/>
+    <rect x="240" y="88" width="18" height="24"/>
+    <rect x="258" y="88" width="18" height="24"/>
+    <rect x="281" y="88" width="3" height="24"/>
+    <rect x="286" y="88" width="3" height="24"/>
+    <rect x="299" y="101" width="13" height="3"/>
+    <rect x="299" y="88" width="3" height="16"/>
+    <rect x="304" y="96" width="8" height="3"/>
+    <rect x="304" y="88" width="3" height="11"/>
+    <rect x="312" y="88" width="18" height="24"/>
+    <rect x="330" y="88" width="18" height="24"/>
+    <rect x="348" y="96" width="13" height="3"/>
+    <rect x="358" y="96" width="3" height="16"/>
+    <rect x="348" y="101" width="8" height="3"/>
+    <rect x="353" y="101" width="3" height="11"/>
+    <rect x="366" y="88" width="18" height="24"/>
+    <rect x="384" y="88" width="18" height="24"/>
+    <rect x="407" y="88" width="3" height="24"/>
+    <rect x="412" y="88" width="3" height="24"/>
+    <rect x="420" y="88" width="18" height="24"/>
+    <rect x="438" y="88" width="18" height="24"/>
+    <rect x="461" y="88" width="3" height="24"/>
+    <rect x="466" y="88" width="3" height="24"/>
+    <rect x="479" y="101" width="13" height="3"/>
+    <rect x="479" y="88" width="3" height="16"/>
+    <rect x="484" y="96" width="8" height="3"/>
+    <rect x="484" y="88" width="3" height="11"/>
+    <rect x="492" y="88" width="18" height="24"/>
+    <rect x="510" y="88" width="18" height="24"/>
+    <rect x="528" y="96" width="13" height="3"/>
+    <rect x="538" y="96" width="3" height="16"/>
+    <rect x="528" y="101" width="8" height="3"/>
+    <rect x="533" y="101" width="3" height="11"/>
+    <rect x="546" y="88" width="18" height="24"/>
+    <rect x="564" y="88" width="18" height="24"/>
+    <rect x="587" y="88" width="3" height="24"/>
+    <rect x="592" y="88" width="3" height="24"/>
+    <rect x="600" y="88" width="18" height="24"/>
+    <rect x="618" y="88" width="18" height="24"/>
+    <rect x="641" y="88" width="3" height="24"/>
+    <rect x="646" y="88" width="3" height="24"/>
+    <rect x="744" y="88" width="18" height="24"/>
+    <rect x="762" y="88" width="18" height="24"/>
+    <rect x="834" y="88" width="18" height="24"/>
+    <rect x="852" y="88" width="18" height="24"/>
+    <rect x="875" y="88" width="3" height="24"/>
+    <rect x="880" y="88" width="3" height="24"/>
+    <rect x="42" y="112" width="18" height="24"/>
+    <rect x="60" y="112" width="18" height="24"/>
+    <rect x="83" y="112" width="3" height="24"/>
+    <rect x="88" y="112" width="3" height="24"/>
+    <rect x="132" y="112" width="18" height="24"/>
+    <rect x="150" y="112" width="18" height="24"/>
+    <rect x="168" y="120" width="13" height="3"/>
+    <rect x="178" y="120" width="3" height="16"/>
+    <rect x="168" y="125" width="8" height="3"/>
+    <rect x="173" y="125" width="3" height="11"/>
+    <rect x="186" y="112" width="18" height="24"/>
+    <rect x="204" y="112" width="18" height="24"/>
+    <rect x="227" y="112" width="3" height="24"/>
+    <rect x="232" y="112" width="3" height="24"/>
+    <rect x="240" y="112" width="18" height="24"/>
+    <rect x="258" y="112" width="18" height="24"/>
+    <rect x="281" y="112" width="3" height="24"/>
+    <rect x="286" y="112" width="3" height="24"/>
+    <rect x="317" y="125" width="13" height="3"/>
+    <rect x="317" y="112" width="3" height="16"/>
+    <rect x="322" y="120" width="8" height="3"/>
+    <rect x="322" y="112" width="3" height="11"/>
+    <rect x="330" y="112" width="18" height="24"/>
+    <rect x="348" y="112" width="18" height="24"/>
+    <rect x="366" y="112" width="18" height="24"/>
+    <rect x="384" y="112" width="18" height="24"/>
+    <rect x="407" y="112" width="3" height="24"/>
+    <rect x="412" y="112" width="3" height="24"/>
+    <rect x="420" y="112" width="18" height="24"/>
+    <rect x="438" y="112" width="18" height="24"/>
+    <rect x="461" y="112" width="3" height="24"/>
+    <rect x="466" y="112" width="3" height="24"/>
+    <rect x="497" y="125" width="13" height="3"/>
+    <rect x="497" y="112" width="3" height="16"/>
+    <rect x="502" y="120" width="8" height="3"/>
+    <rect x="502" y="112" width="3" height="11"/>
+    <rect x="510" y="112" width="18" height="24"/>
+    <rect x="528" y="112" width="18" height="24"/>
+    <rect x="546" y="112" width="18" height="24"/>
+    <rect x="564" y="112" width="18" height="24"/>
+    <rect x="587" y="112" width="3" height="24"/>
+    <rect x="592" y="112" width="3" height="24"/>
+    <rect x="605" y="125" width="13" height="3"/>
+    <rect x="605" y="112" width="3" height="16"/>
+    <rect x="610" y="120" width="8" height="3"/>
+    <rect x="610" y="112" width="3" height="11"/>
+    <rect x="618" y="112" width="18" height="24"/>
+    <rect x="636" y="112" width="18" height="24"/>
+    <rect x="654" y="112" width="18" height="24"/>
+    <rect x="672" y="112" width="18" height="24"/>
+    <rect x="690" y="112" width="18" height="24"/>
+    <rect x="708" y="112" width="18" height="24"/>
+    <rect x="726" y="120" width="13" height="3"/>
+    <rect x="736" y="120" width="3" height="16"/>
+    <rect x="726" y="125" width="8" height="3"/>
+    <rect x="731" y="125" width="3" height="11"/>
+    <rect x="749" y="125" width="13" height="3"/>
+    <rect x="749" y="112" width="3" height="16"/>
+    <rect x="754" y="120" width="8" height="3"/>
+    <rect x="754" y="112" width="3" height="11"/>
+    <rect x="762" y="112" width="18" height="24"/>
+    <rect x="780" y="112" width="18" height="24"/>
+    <rect x="798" y="112" width="18" height="24"/>
+    <rect x="816" y="112" width="18" height="24"/>
+    <rect x="834" y="112" width="18" height="24"/>
+    <rect x="857" y="120" width="13" height="3"/>
+    <rect x="857" y="120" width="3" height="16"/>
+    <rect x="862" y="125" width="8" height="3"/>
+    <rect x="862" y="125" width="3" height="11"/>
+    <rect x="870" y="125" width="13" height="3"/>
+    <rect x="880" y="112" width="3" height="16"/>
+    <rect x="870" y="120" width="8" height="3"/>
+    <rect x="875" y="112" width="3" height="11"/>
+    <rect x="47" y="149" width="13" height="3"/>
+    <rect x="47" y="136" width="3" height="16"/>
+    <rect x="52" y="144" width="8" height="3"/>
+    <rect x="52" y="136" width="3" height="11"/>
+    <rect x="60" y="144" width="18" height="3"/>
+    <rect x="60" y="149" width="18" height="3"/>
+    <rect x="78" y="149" width="13" height="3"/>
+    <rect x="88" y="136" width="3" height="16"/>
+    <rect x="78" y="144" width="8" height="3"/>
+    <rect x="83" y="136" width="3" height="11"/>
+    <rect x="137" y="149" width="13" height="3"/>
+    <rect x="137" y="136" width="3" height="16"/>
+    <rect x="142" y="144" width="8" height="3"/>
+    <rect x="142" y="136" width="3" height="11"/>
+    <rect x="150" y="144" width="18" height="3"/>
+    <rect x="150" y="149" width="18" height="3"/>
+    <rect x="168" y="149" width="13" height="3"/>
+    <rect x="178" y="136" width="3" height="16"/>
+    <rect x="168" y="144" width="8" height="3"/>
+    <rect x="173" y="136" width="3" height="11"/>
+    <rect x="191" y="149" width="13" height="3"/>
+    <rect x="191" y="136" width="3" height="16"/>
+    <rect x="196" y="144" width="8" height="3"/>
+    <rect x="196" y="136" width="3" height="11"/>
+    <rect x="204" y="144" width="18" height="3"/>
+    <rect x="204" y="149" width="18" height="3"/>
+    <rect x="222" y="149" width="13" height="3"/>
+    <rect x="232" y="136" width="3" height="16"/>
+    <rect x="222" y="144" width="8" height="3"/>
+    <rect x="227" y="136" width="3" height="11"/>
+    <rect x="245" y="149" width="13" height="3"/>
+    <rect x="245" y="136" width="3" height="16"/>
+    <rect x="250" y="144" width="8" height="3"/>
+    <rect x="250" y="136" width="3" height="11"/>
+    <rect x="258" y="144" width="18" height="3"/>
+    <rect x="258" y="149" width="18" height="3"/>
+    <rect x="276" y="149" width="13" height="3"/>
+    <rect x="286" y="136" width="3" height="16"/>
+    <rect x="276" y="144" width="8" height="3"/>
+    <rect x="281" y="136" width="3" height="11"/>
+    <rect x="335" y="149" width="13" height="3"/>
+    <rect x="335" y="136" width="3" height="16"/>
+    <rect x="340" y="144" width="8" height="3"/>
+    <rect x="340" y="136" width="3" height="11"/>
+    <rect x="348" y="144" width="18" height="3"/>
+    <rect x="348" y="149" width="18" height="3"/>
+    <rect x="366" y="144" width="18" height="3"/>
+    <rect x="366" y="149" width="18" height="3"/>
+    <rect x="384" y="144" width="18" height="3"/>
+    <rect x="384" y="149" width="18" height="3"/>
+    <rect x="402" y="149" width="13" height="3"/>
+    <rect x="412" y="136" width="3" height="16"/>
+    <rect x="402" y="144" width="8" height="3"/>
+    <rect x="407" y="136" width="3" height="11"/>
+    <rect x="425" y="149" width="13" height="3"/>
+    <rect x="425" y="136" width="3" height="16"/>
+    <rect x="430" y="144" width="8" height="3"/>
+    <rect x="430" y="136" width="3" height="11"/>
+    <rect x="438" y="144" width="18" height="3"/>
+    <rect x="438" y="149" width="18" height="3"/>
+    <rect x="456" y="149" width="13" height="3"/>
+    <rect x="466" y="136" width="3" height="16"/>
+    <rect x="456" y="144" width="8" height="3"/>
+    <rect x="461" y="136" width="3" height="11"/>
+    <rect x="515" y="149" width="13" height="3"/>
+    <rect x="515" y="136" width="3" height="16"/>
+    <rect x="520" y="144" width="8" height="3"/>
+    <rect x="520" y="136" width="3" height="11"/>
+    <rect x="528" y="144" width="18" height="3"/>
+    <rect x="528" y="149" width="18" height="3"/>
+    <rect x="546" y="144" width="18" height="3"/>
+    <rect x="546" y="149" width="18" height="3"/>
+    <rect x="564" y="144" width="18" height="3"/>
+    <rect x="564" y="149" width="18" height="3"/>
+    <rect x="582" y="149" width="13" height="3"/>
+    <rect x="592" y="136" width="3" height="16"/>
+    <rect x="582" y="144" width="8" height="3"/>
+    <rect x="587" y="136" width="3" height="11"/>
+    <rect x="623" y="149" width="13" height="3"/>
+    <rect x="623" y="136" width="3" height="16"/>
+    <rect x="628" y="144" width="8" height="3"/>
+    <rect x="628" y="136" width="3" height="11"/>
+    <rect x="636" y="144" width="18" height="3"/>
+    <rect x="636" y="149" width="18" height="3"/>
+    <rect x="654" y="144" width="18" height="3"/>
+    <rect x="654" y="149" width="18" height="3"/>
+    <rect x="672" y="144" width="18" height="3"/>
+    <rect x="672" y="149" width="18" height="3"/>
+    <rect x="690" y="144" width="18" height="3"/>
+    <rect x="690" y="149" width="18" height="3"/>
+    <rect x="708" y="144" width="18" height="3"/>
+    <rect x="708" y="149" width="18" height="3"/>
+    <rect x="726" y="149" width="13" height="3"/>
+    <rect x="736" y="136" width="3" height="16"/>
+    <rect x="726" y="144" width="8" height="3"/>
+    <rect x="731" y="136" width="3" height="11"/>
+    <rect x="767" y="149" width="13" height="3"/>
+    <rect x="767" y="136" width="3" height="16"/>
+    <rect x="772" y="144" width="8" height="3"/>
+    <rect x="772" y="136" width="3" height="11"/>
+    <rect x="780" y="144" width="18" height="3"/>
+    <rect x="780" y="149" width="18" height="3"/>
+    <rect x="798" y="144" width="18" height="3"/>
+    <rect x="798" y="149" width="18" height="3"/>
+    <rect x="816" y="144" width="18" height="3"/>
+    <rect x="816" y="149" width="18" height="3"/>
+    <rect x="834" y="144" width="18" height="3"/>
+    <rect x="834" y="149" width="18" height="3"/>
+    <rect x="852" y="149" width="13" height="3"/>
+    <rect x="862" y="136" width="3" height="16"/>
+    <rect x="852" y="144" width="8" height="3"/>
+    <rect x="857" y="136" width="3" height="11"/>
+  </g>
+  <text x="456" y="180" fill="var(--logo-2)" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,DejaVu Sans Mono,monospace" font-size="15" letter-spacing="4">h &#183; a &#183; l &#183; o &#183; m &#183; a &#183; r &#183; c &#183; h &#183; y</text>
+  <text x="456" y="202" fill="var(--logo-3)" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,DejaVu Sans Mono,monospace" font-size="11">ai + gaming on amd strix halo &#183; arch / omarchy</text>
+</svg>
+
+    <p class="eyebrow">Ryzen AI Max+ PRO 395 · Radeon 8060S · 128 GB · a 14-inch laptop</p>
+    <h1>Qwen4-35B-A3B at 106&nbsp;tok/s on a Strix Halo laptop</h1>
+    <p class="lede">Lemonade 2026.50.10 running the Halogen engine, on Arch. Below: every version, the exact model files,
+      how each number was measured, why Halogen beat Loom in real use, and the one gotcha that silently hides the model.</p>
+    <div class="stats">
+      <div class="stat"><div class="v">106<span>tok/s</span></div><div class="k">decode, an 800-token prose answer, thinking off</div></div>
+      <div class="stat"><div class="v">10.5<span>s</span></div><div class="k">to the first answer on a 31k-token prompt</div></div>
+      <div class="stat"><div class="v">21.7<span>GiB</span></div><div class="k">resident, flat through a long agent session</div></div>
+      <div class="stat"><div class="v">5/5<span>@243k</span></div><div class="k">planted facts retrieved at 243k context</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="recipe">
+  <div class="wrap">
+    <p class="eyebrow">The recipe</p>
+    <h2>Exactly what runs</h2>
+    <p>This is the whole stack, pinned.</p>
+    <div class="card table-wrap">
+      <table class="spec">
+        <tbody>
+          <tr><td>Machine</td><td>HP ZBook Ultra G1a 14″, Ryzen AI Max+ PRO 395 (16 Zen 5 cores), Radeon 8060S (gfx1151, 40 CU), 128 GB LPDDR5X 256-bit</td></tr>
+          <tr><td>Memory split</td><td>BIOS VRAM carve-out 4 GB; GPU-addressable memory (GTT) raised to 112 GiB through <code>/etc/modprobe.d</code></td></tr>
+          <tr><td>OS</td><td>Omarchy (Arch + Hyprland), kernel 7.2.x</td></tr>
+          <tr><td>Power</td><td>On AC, <code>performance</code> platform profile; the APU package held ~69 W, ~80 °C, no throttling</td></tr>
+          <tr><td>Server</td><td><b>Lemonade 2026.50.10</b>, the upstream “embeddable” Linux build (Arch <code>extra</code> was 2026.48.3, which has no Qwen4)</td></tr>
+          <tr><td>Engine</td><td><b>Halogen 0.22.4</b>, ROCm, the container Lemonade starts (<code>halogen:rocm</code>, image <code>sha256:c91a93e8…</code>)</td></tr>
+          <tr><td>Model</td><td><b><code>Qwen4-35B-A3B-Halogen</code></b> = <code>peonist-ai/halogen-qwen4-35b-a3b-ht4</code></td></tr>
+          <tr><td>Quantization</td><td>Halogen <b>HT4</b> (4-bit) weights, 18.4 GB · n-gram (PLE) table 20.5 GB, read from SSD through the page cache · speculative drafter 0.5 GB · vision tower 0.9 GB</td></tr>
+          <tr><td>Context</td><td><b>262,144</b> (Halogen’s maximum), set only after retrieval passed at that depth</td></tr>
+          <tr><td>Sampling</td><td>Benchmarks: <code>temperature 0</code>, <code>reasoning_effort: none</code>. Qwen4 rejects <code>medium</code> with HTTP 400</td></tr>
+          <tr><td>Parallel slots</td><td>4 (<code>HALOGEN_KV_SLOTS</code> default in 0.22.4; Lemonade does not expose it)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="numbers">
+  <div class="wrap">
+    <p class="eyebrow">The numbers</p>
+    <h2>Four engines, one instrument</h2>
+    <p>Same script, same prompts, same machine and power state for every row, 2026-12-13. Decode is
+      <code>usage.completion_tokens</code> over wall time on a non-streaming request, never a count of streamed chunks.
+      Runs 2 and 3 of 3; the first run of a new engine is discarded.</p>
+
+    <div class="card chart" data-chart>
+      <p class="chart-title">Decode, tokens per second</p>
+      <p class="chart-sub">800-token technical essay (prose), thinking off. Longer is faster.</p>
+      <div class="bars">
+        <div class="bar-row" data-tip="Halogen 0.22.4 · Qwen4-35B-A3B HT4 · 106.0 tok/s"><div class="lbl"><b>Halogen</b> · Qwen4-35B-A3B</div><div class="bar-track"><div class="bar on" style="--w:100%;--i:0"></div></div><div class="val">106.0</div></div>
+        <div class="bar-row" data-tip="Loom · Qwen4-35B-A3B UD-Q4_K_XL · 103.5 tok/s"><div class="lbl"><b>Loom</b> · Qwen4-35B-A3B</div><div class="bar-track"><div class="bar" style="--w:97.6%;--i:1"></div></div><div class="val">103.5</div></div>
+        <div class="bar-row" data-tip="Strata · Qwen3.8-Flash-Next (177B sparse) · 39.1 tok/s"><div class="lbl"><b>Strata</b> · Qwen3.8-Flash-Next</div><div class="bar-track"><div class="bar" style="--w:36.9%;--i:2"></div></div><div class="val">39.1</div></div>
+        <div class="bar-row" data-tip="llama.cpp Vulkan · Qwen3.8-27B dense Q4 + MTP · 25.0 tok/s"><div class="lbl"><b>llama.cpp</b> · Qwen3.8-27B dense</div><div class="bar-track"><div class="bar" style="--w:23.6%;--i:3"></div></div><div class="val">25.0</div></div>
+      </div>
+    </div>
+
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>Engine · model</th><th class="n">Decode</th><th class="n">Prefill @2.6k / 8.7k / 16.9k</th><th class="n">First answer @31k / 60k / 110k</th></tr></thead>
+        <tbody>
+          <tr class="hi"><td><b>Halogen</b> · Qwen4-35B-A3B</td><td class="n">106.0</td><td class="n">2,990 / 3,140 / 3,110</td><td class="n">10.5 / 19.7 / 36.9 s</td></tr>
+          <tr><td>Loom · Qwen4-35B-A3B</td><td class="n">103.5</td><td class="n">3,100 / 3,500 / 3,540</td><td class="n">8.9 / 17.5 / 32.3 s</td></tr>
+          <tr><td>Strata · Qwen3.8-Flash-Next</td><td class="n">39.1</td><td class="n">550 / 670 / 685</td><td class="n">—</td></tr>
+          <tr><td>llama.cpp · Qwen3.8-27B (dense)</td><td class="n">25.0</td><td class="n">315 / 313 / 301</td><td class="n">163.8 s @32k</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Quality checks, both Qwen4 engines: 5/5 planted facts at 32k and 115k, tool calls correct, images read correctly.
+      Halogen then went 5/5 at 192k and 243k (first send 91 s, memory unchanged).</p>
+  </div>
+</section>
+
+<section id="engines">
+  <div class="wrap">
+    <p class="eyebrow">The tie-break</p>
+    <h2>Loom wins the benchmark. Halogen wins the job.</h2>
+    <p>On a fresh prompt Loom is ~15% faster to first answer. Then I gave each engine the same real job: one coding agent building
+      the same one-shot app, monitored every 2 seconds.</p>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th></th><th class="n">Per 1k tokens written</th><th class="n">History reused per turn</th><th class="n">Memory held</th></tr></thead>
+        <tbody>
+          <tr class="hi"><td><b>Halogen</b></td><td class="n">9.4 s · 0.18 Wh</td><td class="n">95%</td><td class="n">21.7 GiB, flat</td></tr>
+          <tr><td>Loom</td><td class="n">14.9 s · 0.30 Wh</td><td class="n">42%</td><td class="n">51.7 → 68.2 GiB</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grid-2">
+      <div class="card"><h3 style="margin-top:0">Why Loom loses a conversation</h3>
+        <p class="note" style="margin:0;color:var(--ink-2);font-size:15px">Its cache resumes only at 16,384-token checkpoints, so every agent turn re-reads ~20k tokens that are already known.
+          Its memory is the 19 GiB n-gram table held in GPU memory, a ~16 GiB prefill scratch and a 1M-context pool reserved at load.</p></div>
+      <div class="card"><h3 style="margin-top:0">Why Halogen stays at 22 GiB</h3>
+        <p class="note" style="margin:0;color:var(--ink-2);font-size:15px">It reads the 20.5 GB n-gram table from the SSD through the page cache (~1 GiB working set),
+          3% slower on the very first run only. On a laptop that is also the desktop, 46 GiB is the difference.</p></div>
+    </div>
+    <p class="note">One session each. Compare the per-token figures only: the two sessions wrote different amounts.</p>
+
+    <h3 style="margin-top:56px">Several requests at once</h3>
+    <p style="color:var(--ink-2);max-width:720px">Slots kept full for 60 s. Halogen 0.22.4 has 4 KV slots; past four, requests queue. Lemonade does not pass
+      <code>HALOGEN_KV_SLOTS</code> through, so the 16-slot run is the same image started by hand.</p>
+    <div class="card chart" data-chart>
+      <p class="chart-title">Total tokens per second across all streams</p>
+      <div class="legend"><span><i style="background:var(--context)"></i>4 slots (Lemonade default)</span><span><i style="background:var(--accent)"></i>16 slots (by hand)</span></div>
+      <div class="bars">
+        <div class="bar-row" data-tip="1 streams · 4 slots: 100 tok/s · 16 slots: 100 tok/s"><div class="lbl"><b>1</b> stream</div><div class="pair"><div class="bar-track"><div class="bar" style="--w:31.2%;--i:0"></div></div><div class="bar-track"><div class="bar on" style="--w:31.2%;--i:1"></div></div></div><div class="val">100<br>100</div></div>
+        <div class="bar-row" data-tip="4 streams · 4 slots: 180 tok/s · 16 slots: 166.7 tok/s"><div class="lbl"><b>4</b> streams</div><div class="pair"><div class="bar-track"><div class="bar" style="--w:56.2%;--i:2"></div></div><div class="bar-track"><div class="bar on" style="--w:52.1%;--i:3"></div></div></div><div class="val">180<br>166.7</div></div>
+        <div class="bar-row" data-tip="8 streams · 4 slots: 166.7 tok/s · 16 slots: 220 tok/s"><div class="lbl"><b>8</b> streams</div><div class="pair"><div class="bar-track"><div class="bar" style="--w:52.1%;--i:4"></div></div><div class="bar-track"><div class="bar on" style="--w:68.8%;--i:5"></div></div></div><div class="val">166.7<br>220</div></div>
+        <div class="bar-row" data-tip="16 streams · 4 slots: 180 tok/s · 16 slots: 320 tok/s"><div class="lbl"><b>16</b> streams</div><div class="pair"><div class="bar-track"><div class="bar" style="--w:56.2%;--i:6"></div></div><div class="bar-track"><div class="bar on" style="--w:100.0%;--i:7"></div></div></div><div class="val">180<br>320</div></div>
+      </div>
+      <p class="note">Single-stream speed is unchanged. Coarse: 15–48 fixed-length answers per window. Halogen 0.23+ defaults to 8 slots.</p>
+    </div>
+  </div>
+</section>
+
+<section id="setup">
+  <div class="wrap">
+    <p class="eyebrow">Setup</p>
+    <h2>How to get it running</h2>
+    <p>Arch-based, but nothing here is Arch-specific except the package names.</p>
+    <ol class="steps">
+      <li><h4>Docker, for Halogen</h4><p>Halogen ships as a container that Lemonade starts. The group takes effect from your next login.</p>
+<pre><code>sudo systemctl enable --now docker
+sudo usermod -aG docker $USER</code></pre></li>
+      <li><h4>Lemonade 2026.50.10 or newer</h4><p>Unpack the upstream embeddable Linux build under <code>$HOME</code> and point a systemd drop-in at it,
+        <code>~/.config/systemd/user/lemond.service.d/override.conf</code>:</p>
+<pre><code>[Service]
+ExecStart=
+ExecStart=%h/lemonade-dist/2026.50.10/lemond
+<span class="c"># see step 3: keep lemond on Docker</span>
+UnsetEnvironment=CONTAINER_HOST
+Environment=PATH=%h/lemonade-dist/path-docker-only:/usr/local/bin</code></pre></li>
+      <li><h4>Give lemond a Docker-only PATH</h4><p>Symlinks for the handful of binaries it needs. <code>/bin</code> cannot be on that PATH: on Arch it is <code>/usr/bin</code>, Podman included.</p>
+<pre><code>mkdir -p ~/lemonade-dist/path-docker-only
+for b in docker sh bash env; do ln -sf /usr/bin/$b ~/lemonade-dist/path-docker-only/$b; done
+systemctl --user daemon-reload</code></pre></li>
+      <li><h4>Engine and model</h4><p>About 40 GB in total; 20.5 GB of it (the n-gram table) is read from SSD, not held in RAM.</p>
+<pre><code>systemctl --user start lemond
+lemonade backends install halogen:rocm
+lemonade pull Qwen4-35B-A3B-Halogen
+curl -s localhost:13305/api/v1/models   <span class="c"># Qwen4-35B-A3B-Halogen must be listed</span></code></pre></li>
+      <li><h4>Point any OpenAI-compatible client at it</h4><p>Base URL <code>http://127.0.0.1:13305/api/v1</code>, model <code>Qwen4-35B-A3B-Halogen</code>.
+        Send <code>reasoning_effort</code> as <code>none</code>, <code>low</code>, <code>high</code> or <code>xhigh</code>; <code>medium</code> is a 400.</p></li>
+    </ol>
+
+    <div class="callout">
+      <p class="eyebrow">The gotcha</p>
+      <p><b style="color:var(--ink)">If Podman is installed, the Qwen4 model silently disappears.</b> lemond uses Podman whenever <code>podman</code> is on its PATH,
+        and recent Arch Lemonade packages also set <code>CONTAINER_HOST</code> to rootless Podman. Halogen’s image lives in Docker, so the backend looks
+        uninstalled and the model drops out of the list. No error, just a shorter list. That is what step 2’s last two lines and step 3 prevent.</p>
+      <p style="margin:0">It hit this laptop when an update pulled Podman in. Recheck the model list after any Lemonade or Podman update.</p>
+    </div>
+  </div>
+</section>
+
+<section id="why">
+  <div class="wrap">
+    <p class="eyebrow">Why this model</p>
+    <h2>Sparse beats dense on this chip</h2>
+    <p>Every generated token reads every active weight, and the chip moves ~256 GB/s. A dense model reads all of itself per token;
+      Qwen4-35B-A3B is a mixture of experts and reads ~3.8B active parameters. On this laptop that is the difference between
+      <b>25 and 106 tok/s</b>, and between <b>163.8 s and 10.5 s</b> to answer a ~32k-token prompt.</p>
+    <p>The decode figure is for prose. Code is more repetitive, so Halogen’s speculative drafter guesses more tokens right and
+      code generates faster than the number above.</p>
+  </div>
+</section>
+
+<section id="halomarchy">
+  <div class="wrap">
+    <p class="eyebrow">halomarchy</p>
+    <h2>The rest of the box</h2>
+    <p>halomarchy is the installer and service layer behind all of this: AI and gaming on a Strix Halo machine running Arch / Omarchy,
+      one module at a time, with every claim measured on the hardware.</p>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>Module</th><th>What it sets up</th></tr></thead>
+        <tbody>
+          <tr class="hi"><td><code>lemonade</code></td><td>Lemonade Server on <code>:13305</code> with its own gfx1151 ROCm runtime, plus the Halogen backend for Qwen4-35B-A3B. On demand, not at boot</td></tr>
+          <tr><td><code>strata</code></td><td>Strata on Qwen3.8-Flash-Next, a 177B sparse MoE, on <code>:13306</code></td></tr>
+          <tr><td><code>strix-llama</code></td><td>llama.cpp with speculative prefill: 3.3x faster first token at 32k, lossy, with a retrieval test that gates it</td></tr>
+          <tr><td><code>ollama</code></td><td>Ollama on ROCm, <code>:11434</code></td></tr>
+          <tr><td><code>unsloth</code></td><td>4-bit LoRA fine-tuning on wheels that actually contain gfx1151, plus Unsloth Studio</td></tr>
+          <tr><td><code>gaming</code></td><td>Mesa RADV, the 32-bit stack for Proton, GameMode, MangoHud, Steam</td></tr>
+          <tr><td><code>playwright</code></td><td>Playwright Chromium rendering WebGL on the GPU instead of SwiftShader</td></tr>
+          <tr><td><code>power</code></td><td>A CPU clock cap that survives boot and resume, and a held power profile</td></tr>
+          <tr><td><code>commands</code></td><td><code>ai</code>: start, stop and inspect every model service, user or system, with one command</td></tr>
+        </tbody>
+      </table>
+    </div>
+<pre><code>git clone https://github.com/kinncj/halomarchy && cd halomarchy
+./install.sh --dry-run          <span class="c"># plan only, writes nothing</span>
+./install.sh --target lemonade  <span class="c"># one module</span></code></pre>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Measured 2026-12-13/14 on one laptop. Scripts and full tables: <a href="https://github.com/kinncj/halomarchy/blob/main/docs/benchmarks.md">docs/benchmarks.md</a> · setup notes: <a href="https://github.com/kinncj/halomarchy/blob/main/docs/services.md">docs/services.md</a></span>
+    <span><a href="https://github.com/kinncj/halomarchy">halomarchy</a> · MIT</span>
+  </div>
+</footer>
+<div class="tip" id="tip" role="tooltip"></div>
+<script>
+  document.getElementById('scheme').addEventListener('click', function () {
+    var next = document.documentElement.dataset.scheme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.scheme = next;
+    try { localStorage.setItem('hm-scheme', next); } catch (e) {}
+  });
+  // Bars grow once in view.
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: .25 });
+  document.querySelectorAll('[data-chart]').forEach(function (c) { io.observe(c); });
+  // Hover tooltips on whole rows (hit target larger than the bar).
+  var tip = document.getElementById('tip');
+  document.querySelectorAll('[data-tip]').forEach(function (r) {
+    r.addEventListener('mousemove', function (ev) { tip.textContent = r.dataset.tip; tip.style.left = (ev.clientX + 14) + 'px'; tip.style.top = (ev.clientY + 14) + 'px'; tip.classList.add('show'); });
+    r.addEventListener('mouseleave', function () { tip.classList.remove('show'); });
+  });
+  // Copy buttons on code blocks.
+  document.querySelectorAll('pre').forEach(function (p) {
+    var b = document.createElement('button'); b.className = 'copy'; b.type = 'button'; b.textContent = 'copy';
+    b.addEventListener('click', function () {
+      var t = p.querySelector('code').innerText.split('\n').map(function (l) { return l.replace(/\s+# .*$/, ''); }).join('\n');
+      navigator.clipboard.writeText(t).then(function () { b.textContent = 'copied'; setTimeout(function () { b.textContent = 'copy'; }, 1400); });
+    });
+    p.appendChild(b);
+  });
+</script>
+</body>
+</html>
