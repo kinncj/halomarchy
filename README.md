@@ -6,9 +6,12 @@
 <p align="center"><b>Local AI setup for AMD Strix Halo on Arch Linux / Omarchy</b><br>
 <sub>Ryzen AI MAX+ 395 · Radeon 8060S · gfx1151 · HP ZBook Ultra G1a</sub></p>
 
+<p align="center"><a href="https://kinncj.github.io/halomarchy/"><b>kinncj.github.io/halomarchy</b></a> · Qwen4-35B-A3B on this laptop: the recipe, the numbers and the setup</p>
+
 <p align="center">
 <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg"></a>
 <a href="https://www.gnu.org/software/bash/"><img alt="Made with Bash" src="https://img.shields.io/badge/Made%20with-Bash-1f425f.svg?logo=gnu-bash"></a>
+<a href="https://kinncj.github.io/halomarchy/"><img alt="Website" src="https://img.shields.io/badge/website-kinncj.github.io%2Fhalomarchy-5FD7D7.svg"></a>
 <a href="https://lemonade-server.ai/"><img alt="Lemonade" src="https://img.shields.io/badge/Lemonade-Halogen-ED1C24.svg?logo=amd"></a>
 <a href="docs/architecture.md"><img alt="gfx1151" src="https://img.shields.io/badge/GPU-gfx1151%20Strix%20Halo-ED1C24.svg?logo=amd"></a>
 <a href="https://archlinux.org/"><img alt="Arch Linux" src="https://img.shields.io/badge/Arch-Linux-1793D1.svg?logo=archlinux&logoColor=white"></a>
