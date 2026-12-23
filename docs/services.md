@@ -14,7 +14,7 @@ flowchart TB
     WEB(["browser"]) -->|":13305 · :9000 ws"| LEMOND
     LEMOND -->|"docker"| HALOGEN(["Halogen container<br/>Qwen4-35B-A3B"])
     HELPER -->|"0660 socket<br/>/run/heimdall<br/>group: heimdall"| DAEMON
-    DAEMON -->|"gRPC over Tailscale"| HUB(["Heimdall hub"])
+    DAEMON -->|"gRPC"| HUB(["Heimdall hub"])
 
     classDef u fill:#1a3d2e,stroke:#4ade80,color:#fff
     classDef s fill:#1e3a5f,stroke:#4a9eff,color:#fff

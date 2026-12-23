@@ -7,8 +7,7 @@ description: Conventions for editing the .kinn_setup provisioning repo — the i
 
 Provisions an HP ZBook Ultra G1a (Strix Halo, **gfx1151**) with a local AI
 stack: Lemonade + Halogen, Playwright on the GPU, Heimdall metrics, and `ai`.
-Gaming and language runtimes come from Omarchy, not from this repo. Structure deliberately mirrors
-[kinncj/statusline](https://github.com/kinncj/statusline).
+Gaming and language runtimes come from Omarchy, not from this repo.
 
 ## Module contract
 

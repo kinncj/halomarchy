@@ -182,9 +182,7 @@ This repo is mostly *glue*. The actual work belongs to:
 | [Mesa / RADV](https://www.mesa3d.org/) | Vulkan, under Playwright's GPU path |
 | [Playwright](https://playwright.dev/) | browser automation |
 | [Arch Linux](https://archlinux.org/) · [Omarchy](https://omarchy.org/) | the base system |
-| [Tailscale](https://tailscale.com/) | private network for metrics |
 | [Heimdall](https://github.com/kinncj/Heimdall) | fleet metrics |
-| [kinncj/statusline](https://github.com/kinncj/statusline) | the TUI this installer's look is built on |
 
 Qwen models by [Qwen / Alibaba](https://qwen.ai/).
 

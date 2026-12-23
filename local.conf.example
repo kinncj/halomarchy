@@ -1,6 +1,6 @@
 # Machine-specific values. Copy to local.conf (untracked) and edit.
 #   cp local.conf.example local.conf
 
-# Heimdall metrics hub — host:port. Often a Tailscale MagicDNS name, which is
-# why it is not committed: it identifies your tailnet.
+# Heimdall metrics hub — host:port. Kept out of git because a real hub address
+# identifies your network.
 HEIMDALL_HUB="my-hub.example.ts.net:9090"

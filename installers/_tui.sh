@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Kinn Coelho Juliao <kinncj@protonmail.com>
 # SPDX-License-Identifier: MIT
 # Shared TUI helpers: colors, box-drawing, animated logo, section banners.
-# Sourced (not executed). Port of kinncj/statusline installers/_tui.sh.
+# Sourced (not executed).
 #
 # shellcheck disable=SC2034
 #
