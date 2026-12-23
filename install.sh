@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Kinn Coelho Juliao <kinncj@protonmail.com>
 # SPDX-License-Identifier: MIT
 #
-# Provision this machine's AI + gaming stack (Strix Halo / gfx1151).
+# Provision this machine's local AI stack (Strix Halo / gfx1151).
 #
 # Modules (run in this order unless --target is passed):
 #   playwright      Playwright Chromium on the GPU (ANGLE/Vulkan), machine-wide
