@@ -4,7 +4,7 @@ Do this **before** running `./install.sh`. Three firmware settings decide
 whether the install succeeds and whether the machine sleeps properly afterwards.
 
 Verified on **HP ZBook Ultra G1a 14 inch Mobile Workstation PC**, BIOS
-**X89 Ver. 01.04.05**. Enter setup with **F10** during POST (**Esc** for the
+**X89 Ver. 01.04.05**, and re-checked on **X89 Ver. 01.06.02**. Enter setup with **F10** during POST (**Esc** for the
 boot menu).
 
 ```mermaid
@@ -124,6 +124,17 @@ sudo dmesg | grep -iE 'amd_pmc|s0i3|Last Suspend'
 
 If `amd_pmc` reports the platform never entered the deepest state, Pluton being
 off is the first thing to check.
+
+---
+
+## 4. VRAM carve-out — keep it small (4 GB)
+
+The iGPU has no memory of its own. The BIOS reserves a fixed slice of RAM as
+"dedicated" VRAM, and the GPU borrows the rest through GTT as it needs it (see
+[architecture.md](architecture.md#memory-the-number-that-actually-constrains-you)).
+A large carve-out is memory the CPU can never use, so this laptop keeps it at
+**4 GB** and lets GTT do the work: the local model, games and the desktop all
+share the same pool.
 
 ---
 

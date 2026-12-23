@@ -1,13 +1,32 @@
 ---
 name: kinn-setup
-description: Conventions for editing the .kinn_setup provisioning repo — the installer module contract, TUI rules, plan-state semantics, and the rules that must not drift. Use when adding or changing anything under installers/, install.sh, bin/ai, or files/.
+description: Conventions for editing halomarchy (the .kinn_setup provisioning repo, PUBLIC on GitHub) — the installer module contract, TUI rules, plan-state semantics, and the rules that must not drift. Use when adding or changing anything under installers/, install.sh, bin/ai, or files/.
 ---
 
-# Working on .kinn_setup
+# Working on halomarchy
 
 Provisions an HP ZBook Ultra G1a (Strix Halo, **gfx1151**) with a local AI
 stack: Lemonade + Halogen, Playwright on the GPU, Heimdall metrics, and `ai`.
 Gaming and language runtimes come from Omarchy, not from this repo.
+
+## This repo is public
+
+- **No personal or network details**: no hostnames, tailnet names (`*.ts.net`
+  except the placeholder `my-hub.example.ts.net`), private IPs, or the real
+  Heimdall hub. Machine-specific values go in the untracked `local.conf`.
+  `tests/run.sh` checks for tailnet names; audit every diff anyway:
+  `git diff | grep -niE 'tail[0-9a-z]{6,}\.ts\.net|192\.168\.'`.
+- **Commit trailers**: `Co-Authored-By` is fine; never add session links.
+- **License**: MIT. Keep the SPDX header (with the author's address) on every
+  script.
+
+## The site
+
+`site/index.html` is a single static page (no build step), deployed to
+GitHub Pages by `.github/workflows/pages.yml` on every push that touches
+`site/`. It shows this laptop's own measurements and setup only: **never
+compare against other people's builds or published numbers**. Light and dark
+modes both matter; check both, and a phone width, before pushing.
 
 ## Module contract
 

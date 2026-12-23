@@ -146,6 +146,59 @@ pre:hover .copy, .copy:focus { opacity: 1; }
 .callout p { color: var(--ink-2); margin: 0 0 10px; }
 .note { font-size: 13px; color: var(--muted); margin-top: 14px; max-width: 760px; }
 
+/* Table of contents */
+.toc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
+.toc-group { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; }
+.toc-group h3 { margin: 0 0 10px; font: 600 11px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.toc-group ol { margin: 0; padding: 0; list-style: none; counter-reset: t; }
+.toc-group li { counter-increment: t; }
+.toc-group a { display: flex; gap: 10px; padding: 5px 0; color: var(--ink); text-decoration: none; font-size: 15px; border-bottom: 1px dashed transparent; }
+.toc-group a::before { content: counter(t, decimal-leading-zero); font: 500 12px/1.9 var(--mono); color: var(--muted); }
+.toc-group a:hover { color: var(--accent); }
+.toc-group[data-start="8"] ol { counter-reset: t 7; }
+.toc-group[data-start="13"] ol { counter-reset: t 12; }
+
+/* Diagrams: plain HTML, so they follow the theme */
+.diagram { margin-top: 24px; }
+.layer { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; align-items: stretch; }
+.layer + .layer { margin-top: 10px; }
+.layer-name { font: 600 11px/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding-top: 12px; }
+.nodes { display: flex; flex-wrap: wrap; gap: 8px; }
+.node { flex: 1 1 160px; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 8px; padding: 10px 12px; font-size: 14px; line-height: 1.35; }
+.node small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.node.hm { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.node.hm b { color: var(--ink); }
+.legend-inline { display: flex; flex-wrap: wrap; gap: 18px; margin: 18px 0 0; font-size: 12px; color: var(--ink-2); }
+.legend-inline i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; border: 1px solid var(--border-strong); background: var(--surface-2); }
+.legend-inline i.hm { border-color: var(--accent); background: var(--accent-soft); }
+.flow { display: flex; align-items: stretch; gap: 0; flex-wrap: nowrap; margin-top: 8px; }
+.flow .node { flex: 1 1 0; min-width: 0; }
+.arrow { flex: 0 0 34px; display: grid; place-items: center; color: var(--accent); font: 500 18px/1 var(--mono); }
+.arrow small { display: block; font-size: 10px; color: var(--muted); text-align: center; }
+.mem { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 8px; }
+.mem-row .mem-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
+.mem-row .mem-label b { color: var(--ink); font-family: var(--mono); font-weight: 500; }
+.mem-bar { display: flex; height: 30px; gap: 2px; min-width: 0; }
+.mem-seg { display: flex; align-items: center; padding: 0 10px; font: 500 12px/1 var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; color: var(--ink); background: var(--surface-2); border: 1px solid var(--border-strong); }
+.mem-seg:first-child { border-radius: 6px 0 0 6px; } .mem-seg:last-child { border-radius: 0 6px 6px 0; }
+.mem-seg.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.mem-seg.soft { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.cmd-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px; margin-top: 24px; }
+.cmd-grid .card h3 { margin-top: 0; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: 14px; margin: 0; }
+.kv dt { color: var(--muted); font: 500 12px/1.7 var(--mono); }
+.kv dd { margin: 0; color: var(--ink); }
+.section-group { padding: 40px 0 0; border-top: 0; }
+.section-group .wrap p.eyebrow { margin: 0; }
+@media (max-width: 860px) {
+  .toc { grid-template-columns: 1fr; }
+  .layer { grid-template-columns: 1fr; gap: 6px; }
+  .layer-name { padding-top: 0; }
+  .flow { flex-direction: column; }
+  .arrow { flex-basis: 28px; transform: rotate(90deg); }
+  .cmd-grid { grid-template-columns: 1fr; }
+}
+
 footer { border-top: 1px solid var(--border); padding: 36px 0 56px; color: var(--muted); font-size: 13px; }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; }
 footer a { color: var(--ink-2); }
@@ -178,7 +231,7 @@ footer a { color: var(--ink-2); }
       <span>halomarchy<small>Local AI on Strix Halo</small></span>
     </a>
     <nav class="links" aria-label="Sections">
-      <a href="#recipe">Recipe</a><a href="#numbers">Numbers</a><a href="#engines">Halogen vs Loom</a><a href="#setup">Setup</a><a href="#halomarchy">halomarchy</a>
+      <a href="#contents">Contents</a><a href="#architecture">Architecture</a><a href="#numbers">Numbers</a><a href="#setup">Setup</a><a href="#battery">Battery</a><a href="#gaming">Gaming</a><a href="#halomarchy">Install</a>
     </nav>
     <div class="actions">
       <a class="icon-btn" href="https://github.com/kinncj/halomarchy" target="_blank" rel="noreferrer" aria-label="halomarchy on GitHub">
@@ -647,6 +700,35 @@ footer a { color: var(--ink-2); }
   </div>
 </section>
 
+<section id="contents" style="padding-top:56px">
+  <div class="wrap">
+    <p class="eyebrow">On this page</p>
+    <h2>Contents</h2>
+    <nav class="toc" aria-label="Table of contents">
+      <div class="toc-group"><h3>Local AI</h3><ol>
+        <li><a href="#recipe">The recipe</a></li>
+        <li><a href="#architecture">Architecture</a></li>
+        <li><a href="#numbers">The numbers</a></li>
+        <li><a href="#engines">Halogen vs Loom</a></li>
+        <li><a href="#memory">Memory</a></li>
+        <li><a href="#setup">Setup and the Podman gotcha</a></li>
+        <li><a href="#why">Why a sparse model</a></li>
+      </ol></div>
+      <div class="toc-group" data-start="8"><h3>The laptop</h3><ol>
+        <li><a href="#battery">Battery</a></li>
+        <li><a href="#gaming">Gaming</a></li>
+        <li><a href="#playwright">Browser tests on the GPU</a></li>
+        <li><a href="#metrics">Metrics</a></li>
+        <li><a href="#bios">BIOS</a></li>
+      </ol></div>
+      <div class="toc-group" data-start="13"><h3>halomarchy</h3><ol>
+        <li><a href="#halomarchy">Modules and install</a></li>
+        <li><a href="https://github.com/kinncj/halomarchy/tree/main/docs">Full docs on GitHub</a></li>
+      </ol></div>
+    </nav>
+  </div>
+</section>
+
 <section id="recipe">
   <div class="wrap">
     <p class="eyebrow">The recipe</p>
@@ -669,6 +751,59 @@ footer a { color: var(--ink-2); }
         </tbody>
       </table>
     </div>
+  </div>
+</section>
+
+<section id="architecture">
+  <div class="wrap">
+    <p class="eyebrow">Architecture</p>
+    <h2>What runs where</h2>
+    <p>halomarchy installs four small things. Everything under them is the hardware, the kernel and Omarchy.</p>
+    <div class="card diagram">
+      <div class="layer"><div class="layer-name">Consumers</div><div class="nodes">
+        <div class="node">Coding agents<small>pi, opencode, Claude Code · OpenAI and Anthropic APIs</small></div>
+        <div class="node">Browser tests<small>WebGL on the GPU</small></div>
+        <div class="node">Games<small>Steam · Proton</small></div>
+      </div></div>
+      <div class="layer"><div class="layer-name">halomarchy</div><div class="nodes">
+        <div class="node hm"><b>lemonade</b><small>Lemonade :13305, starts Halogen + Qwen4-35B-A3B</small></div>
+        <div class="node hm"><b>playwright</b><small>Chromium → ANGLE → Vulkan</small></div>
+        <div class="node hm"><b>heimdall</b><small>power, thermals → metrics hub</small></div>
+        <div class="node hm"><b>commands</b><small><code>ai</code> start / stop / status</small></div>
+      </div></div>
+      <div class="layer"><div class="layer-name">Omarchy</div><div class="nodes">
+        <div class="node">Docker<small>runs the Halogen container</small></div>
+        <div class="node">Mesa RADV<small>Vulkan for Chromium and games</small></div>
+        <div class="node">Steam, GameMode, MangoHud<small>gaming installers</small></div>
+        <div class="node">power-profiles-daemon<small>power-saver on battery</small></div>
+      </div></div>
+      <div class="layer"><div class="layer-name">Kernel</div><div class="nodes">
+        <div class="node">amdgpu<small>GTT raised to 112 GiB</small></div>
+        <div class="node">amd-pstate-epp<small>CPU frequency</small></div>
+        <div class="node">amdxdna<small>NPU present, unused</small></div>
+      </div></div>
+      <div class="layer"><div class="layer-name">Hardware</div><div class="nodes">
+        <div class="node">Ryzen AI Max+ PRO 395<small>16 Zen 5 cores</small></div>
+        <div class="node">Radeon 8060S<small>gfx1151 · 40 CU</small></div>
+        <div class="node">128 GB LPDDR5X<small>256-bit, unified · ~256 GB/s</small></div>
+      </div></div>
+      <div class="legend-inline"><span><i class="hm"></i>installed by halomarchy</span><span><i></i>hardware, kernel or Omarchy</span></div>
+    </div>
+    <p style="margin-top:24px">No ROCm SDK on the host: Lemonade ships the runtime its own engines need, and Halogen brings its own inside the container.</p>
+
+    <h3 style="margin-top:40px">One request, end to end</h3>
+    <div class="card diagram">
+      <div class="flow">
+        <div class="node">Client<small>pi · opencode · Claude Code</small></div>
+        <div class="arrow">→</div>
+        <div class="node hm"><b>lemond</b><small>user unit, :13305, loopback only</small></div>
+        <div class="arrow">→</div>
+        <div class="node hm"><b>Halogen 0.22.4</b><small>Docker container, started on the first request</small></div>
+        <div class="arrow">→</div>
+        <div class="node">Qwen4-35B-A3B<small>HT4 weights in GPU memory · n-gram table read from SSD · drafter</small></div>
+      </div>
+    </div>
+    <p class="note">lemond is not enabled at boot. <code>ai start lemonade</code> costs only the daemon; the ~22 GiB model loads on the first request.</p>
   </div>
 </section>
 
@@ -749,6 +884,29 @@ footer a { color: var(--ink-2); }
   </div>
 </section>
 
+<section id="memory">
+  <div class="wrap">
+    <p class="eyebrow">Memory</p>
+    <h2>One pool for everything</h2>
+    <p>The GPU has no memory of its own. The BIOS reserves a small fixed slice as “VRAM”, and the GPU borrows the rest of system RAM through GTT as it needs it.</p>
+    <div class="card diagram">
+      <div class="mem">
+        <div class="mem-row">
+          <div class="mem-label"><span>Physical RAM</span><b>128 GB</b></div>
+          <div class="mem-bar"><div class="mem-seg" style="flex:4" title="VRAM carve-out, 4 GiB">4</div><div class="mem-seg soft" style="flex:121">~121 GiB visible to Linux</div></div>
+        </div>
+        <div class="mem-row">
+          <div class="mem-label"><span>GPU-addressable (GTT)</span><b>112 GiB</b></div>
+          <div class="mem-bar"><div class="mem-seg on" style="flex:22">Qwen4 ~22 GiB</div><div class="mem-seg soft" style="flex:90">free for the desktop, browsers, games</div></div>
+        </div>
+      </div>
+      <div class="legend-inline"><span><i></i>BIOS carve-out (4 GiB)</span><span><i class="hm"></i>shared system memory</span></div>
+    </div>
+    <p class="note">amdgpu defaults GTT to about half of RAM (~55 GiB), which is already enough for Qwen4 on Halogen; this laptop raises it to 112 GiB in <code>/etc/modprobe.d</code>.
+      Keeping the carve-out small leaves the rest flexible. Memory figures from <code>free</code>: read “available”, not “used”, which counts page cache.</p>
+  </div>
+</section>
+
 <section id="setup">
   <div class="wrap">
     <p class="eyebrow">Setup</p>
@@ -801,10 +959,138 @@ curl -s localhost:13305/api/v1/models   <span class="c"># Qwen4-35B-A3B-Halogen 
   </div>
 </section>
 
+<section class="section-group"><div class="wrap"><p class="eyebrow">The laptop</p></div></section>
+
+<section id="battery">
+  <div class="wrap">
+    <p class="eyebrow">Battery</p>
+    <h2>7.4 W idle, measured</h2>
+    <p>On battery, logged once a second, each change tested A/B/A/B, with a scripted typing workload so nobody’s hands were the variable.
+      Whole-laptop watts from the battery gauge.</p>
+    <div class="card chart" data-chart>
+      <p class="chart-title">Whole-laptop power on battery, watts</p>
+      <p class="chart-sub">power-saver profile, 50% brightness. Shorter is better.</p>
+      <div class="bars">
+        <div class="bar-row" data-tip="Locked, awake, hands off for 3 h 18 min: ~3.8 W, ~19.5 h on 74.5 Wh"><div class="lbl"><b>Locked</b>, hands off</div><div class="bar-track"><div class="bar on" style="--w:23.9%;--i:0"></div></div><div class="val">~3.8</div></div>
+        <div class="bar-row" data-tip="Idle, desktop showing: 7.44 W, ~9.5 h"><div class="lbl"><b>Idle</b>, desktop showing</div><div class="bar-track"><div class="bar on" style="--w:46.8%;--i:1"></div></div><div class="val">7.44</div></div>
+        <div class="bar-row" data-tip="Scripted nvim typing: 7.58 W, ~9.3 h"><div class="lbl"><b>Writing code</b></div><div class="bar-track"><div class="bar on" style="--w:47.7%;--i:2"></div></div><div class="val">7.58</div></div>
+        <div class="bar-row" data-tip="Same, with Firefox open in the background: 8.20 W, ~8.6 h"><div class="lbl"><b>+ Firefox</b> in the background</div><div class="bar-track"><div class="bar on" style="--w:51.6%;--i:3"></div></div><div class="val">8.20</div></div>
+        <div class="bar-row" data-tip="4K YouTube: 13.4 W, 5.34 h measured to empty"><div class="lbl"><b>4K video</b></div><div class="bar-track"><div class="bar on" style="--w:84.3%;--i:4"></div></div><div class="val">13.4</div></div>
+        <div class="bar-row" data-tip="An AI coding agent building and testing: 15.9 W, ~4.4 h"><div class="lbl"><b>Agent</b> building and testing</div><div class="bar-track"><div class="bar on" style="--w:100%;--i:5"></div></div><div class="val">15.9</div></div>
+      </div>
+    </div>
+    <div class="cmd-grid">
+      <div class="card"><h3>What mattered</h3>
+        <dl class="kv">
+          <dt>Profiles</dt><dd>Omarchy switches to power-saver within a second of unplugging, and back on AC</dd>
+          <dt>Workload</dt><dd>An agent working doubles the draw; typing adds 0.14 W</dd>
+          <dt>BIOS</dt><dd>“Minimize Battery Health Management” charges fully: +5.6% runtime</dd>
+        </dl></div>
+      <div class="card"><h3>What did not</h3>
+        <dl class="kv">
+          <dt>48 Hz</dt><dd>Nothing: panel self-refresh only engages at 120 Hz</dd>
+          <dt>GPU “low”</dt><dd>−0.3 W on the chip sensor, nothing at the battery</dd>
+          <dt>Brightness</dt><dd>OLED with a dark theme: ≈0</dd>
+        </dl></div>
+    </div>
+    <p class="note">The chip’s own idle draw fell from 4.0 W to 3.4 W after two months of kernel updates (7.2.5 → 7.2.15). Every CSV and script:
+      <a href="https://gist.github.com/kinncj/0c0f848588cdcd5bf9a8c43d5e590c6a">the battery gist</a>.</p>
+  </div>
+</section>
+
+<section id="gaming">
+  <div class="wrap">
+    <p class="eyebrow">Gaming</p>
+    <h2>Steam and Proton, straight from Omarchy</h2>
+    <p>halomarchy installs nothing for gaming. Omarchy does it in two commands, and the Radeon 8060S runs Steam and Proton on Mesa’s RADV driver with no extra setup.</p>
+    <ol class="steps">
+      <li><h4>Install</h4><p>The second command adds you to the <code>gamemode</code> group; log out and back in afterwards.</p>
+<pre><code>omarchy-install-gaming-steam    <span class="c"># Steam + 32-bit Vulkan drivers for Proton</span>
+omarchy-install-gaming-tools    <span class="c"># GameMode, MangoHud, Gamescope</span></code></pre></li>
+      <li><h4>Turn on Proton</h4><p>Steam → Settings → Compatibility → <b>Enable Steam Play for all other titles</b>.</p></li>
+      <li><h4>Launch options</h4><p>Per game, in Properties → Launch options:</p>
+<pre><code>gamemoderun mangohud %command%</code></pre></li>
+    </ol>
+    <div class="cmd-grid">
+      <div class="card"><h3>On this laptop</h3>
+        <dl class="kv">
+          <dt>Vulkan</dt><dd>Mesa 26.3, <code>RADV STRIX_HALO</code></dd>
+          <dt>Memory</dt><dd>Shared pool: a game is not limited to the 4 GiB carve-out</dd>
+          <dt>Power</dt><dd>On battery, power-saver turns CPU boost off: plug in to play</dd>
+        </dl></div>
+      <div class="card"><h3>Before a long session</h3>
+        <p class="note" style="margin:0;color:var(--ink-2);font-size:15px">If the model server is running, <code>ai stop lemonade</code> frees its ~22 GiB. Check the driver with <code>vulkaninfo --summary</code>.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="playwright">
+  <div class="wrap">
+    <p class="eyebrow">Browser tests</p>
+    <h2>WebGL on the GPU, not the CPU</h2>
+    <p>Headless Chromium in Playwright falls back to SwiftShader, which draws WebGL on the CPU: a three.js test pins every core for the whole run.
+      The <code>playwright</code> module wraps every cached Chromium so it uses the GPU instead, machine-wide, and keeps new downloads wrapped.</p>
+    <div class="card diagram">
+      <div class="flow">
+        <div class="node">Playwright test<small>any project, no config change</small></div>
+        <div class="arrow">→</div>
+        <div class="node hm"><b>playwright-gpu wrapper</b><small>adds the GPU flags, then runs the real binary</small></div>
+        <div class="arrow">→</div>
+        <div class="node">Chromium → ANGLE → Vulkan<small>WebGL: <code>RADV STRIX_HALO</code>, not SwiftShader</small></div>
+      </div>
+    </div>
+<pre><code>--ignore-gpu-blocklist --use-gl=angle --use-angle=vulkan
+--enable-features=Vulkan --enable-gpu-rasterization --enable-zero-copy</code></pre>
+    <p class="note">A project’s own launch flags still win. <code>PLAYWRIGHT_GPU=0</code> bypasses the wrapper for one run.</p>
+  </div>
+</section>
+
+<section id="metrics">
+  <div class="wrap">
+    <p class="eyebrow">Metrics</p>
+    <h2>Power and thermals, without a root daemon on the network</h2>
+    <p>The <code>heimdall</code> module streams CPU and GPU power and temperatures to a metrics hub. CPU energy counters are root-only,
+      so a small local helper reads them and the network-facing daemon stays unprivileged.</p>
+    <div class="card diagram">
+      <div class="flow">
+        <div class="node">RAPL + hwmon<small>root-only counters</small></div>
+        <div class="arrow">→</div>
+        <div class="node hm"><b>heimdall-helper</b><small>root, local socket only</small></div>
+        <div class="arrow">→</div>
+        <div class="node hm"><b>heimdall-daemon</b><small>runs as you</small></div>
+        <div class="arrow">→</div>
+        <div class="node">Your hub<small>address in the untracked <code>local.conf</code></small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="bios">
+  <div class="wrap">
+    <p class="eyebrow">BIOS</p>
+    <h2>Four settings, before installing Linux</h2>
+    <p>HP ZBook Ultra G1a, BIOS X89 01.06.02. F10 at power-on.</p>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>Setting</th><th>Before install</th><th>After install</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>Secure Boot</td><td>off</td><td>off</td><td>Unsigned kernel modules</td></tr>
+          <tr><td>TPM</td><td>hidden, clear on next boot</td><td>hidden</td><td>Clean install</td></tr>
+          <tr class="hi"><td><b>Pluton</b></td><td>off</td><td><b>on again</b></td><td>Without it the laptop never reaches deep sleep (s0i3)</td></tr>
+          <tr><td>VRAM carve-out</td><td>4 GB</td><td>4 GB</td><td>The GPU borrows the rest through GTT</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">BIOS updates can reset these; check Pluton after every firmware update. Nothing in halomarchy touches the BIOS.</p>
+  </div>
+</section>
+
+<section class="section-group"><div class="wrap"><p class="eyebrow">halomarchy</p></div></section>
+
 <section id="halomarchy">
   <div class="wrap">
     <p class="eyebrow">halomarchy</p>
-    <h2>The rest of the box</h2>
+    <h2>Modules and install</h2>
     <p>halomarchy is the installer and service layer behind all of this: local AI on a Strix Halo machine running Arch / Omarchy,
       one module at a time, with every claim measured on the hardware. Gaming and language runtimes come from Omarchy itself.</p>
     <div class="card table-wrap">
@@ -818,17 +1104,34 @@ curl -s localhost:13305/api/v1/models   <span class="c"># Qwen4-35B-A3B-Halogen 
         </tbody>
       </table>
     </div>
+    <div class="card diagram">
+      <div class="flow">
+        <div class="node">./install.sh<small>or --target one module</small></div>
+        <div class="arrow">→</div>
+        <div class="node hm"><b>playwright</b></div>
+        <div class="arrow">→</div>
+        <div class="node hm"><b>heimdall</b></div>
+        <div class="arrow">→</div>
+        <div class="node hm"><b>lemonade</b></div>
+        <div class="arrow">→</div>
+        <div class="node hm"><b>commands</b><small>last, so <code>ai</code> lands after its units</small></div>
+      </div>
+    </div>
 <pre><code>git clone https://github.com/kinncj/halomarchy && cd halomarchy
 ./install.sh --dry-run          <span class="c"># plan only, writes nothing</span>
-./install.sh --target lemonade  <span class="c"># one module</span></code></pre>
+./install.sh --target lemonade  <span class="c"># one module</span>
+./install.sh --uninstall        <span class="c"># tear down services and wiring</span>
+ai status                       <span class="c"># what is installed and running</span></code></pre>
+    <p class="note">Every module is idempotent, and <code>--dry-run</code> shows exactly what would change. Read
+      <a href="https://github.com/kinncj/halomarchy/blob/main/docs/bios.md">docs/bios.md</a> first.</p>
   </div>
 </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <span>Measured 2026-12-13/14 on one laptop. Scripts and full tables: <a href="https://github.com/kinncj/halomarchy/blob/main/docs/benchmarks.md">docs/benchmarks.md</a> · setup notes: <a href="https://github.com/kinncj/halomarchy/blob/main/docs/services.md">docs/services.md</a></span>
-    <span><a href="https://github.com/kinncj/halomarchy">halomarchy</a> · MIT</span>
+    <span>Measured December 2026 on one laptop. Scripts and full tables: <a href="https://github.com/kinncj/halomarchy/blob/main/docs/benchmarks.md">docs/benchmarks.md</a> · setup notes: <a href="https://github.com/kinncj/halomarchy/blob/main/docs/services.md">docs/services.md</a></span>
+    <span><a href="https://github.com/kinncj/halomarchy">halomarchy</a> · © 2026 Kinn Coelho Juliao · <a href="https://github.com/kinncj/halomarchy/blob/main/LICENSE">MIT</a></span>
   </div>
 </footer>
 <div class="tip" id="tip" role="tooltip"></div>

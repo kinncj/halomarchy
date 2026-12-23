@@ -149,9 +149,10 @@ file the installer would touch and asserts the dry-run left them all untouched.
 
 | | |
 |---|---|
-| [docs/bios.md](docs/bios.md) | **BIOS prerequisites** — Secure Boot, TPM, Pluton/s0i3 |
-| [docs/architecture.md](docs/architecture.md) | hardware → drivers → runtimes → engines, memory layout |
+| [docs/bios.md](docs/bios.md) | **BIOS prerequisites** — Secure Boot, TPM, Pluton/s0i3, VRAM carve-out |
+| [docs/architecture.md](docs/architecture.md) | the stack, one request end to end, memory layout, install flow |
 | [docs/services.md](docs/services.md) | ports, user vs system scope, lifecycle |
+| [docs/gaming.md](docs/gaming.md) | Steam, Proton, GameMode and MangoHud, all through Omarchy |
 | [docs/decisions.md](docs/decisions.md) | **why every pin and workaround exists** |
 | [docs/benchmarks.md](docs/benchmarks.md) | measured numbers, and what does not help |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | error strings → causes → fixes |

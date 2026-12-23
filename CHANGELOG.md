@@ -33,6 +33,15 @@ Notable changes to this project. Format loosely follows
   self-contained launcher — a copied `llama-server` otherwise keeps resolving
   against the build tree and exits 127 under a clean environment.
 
+### Changed
+
+- `docs/architecture.md`: new diagrams for the current stack (what halomarchy installs vs what the kernel
+  and Omarchy provide), one request end to end, and memory with the 4 GiB carve-out and 112 GiB GTT.
+- New `docs/gaming.md`: Steam, Proton, GameMode, MangoHud and Gamescope through Omarchy's installers.
+- `docs/bios.md`: the VRAM carve-out as a fourth setting; re-checked on BIOS X89 01.06.02.
+- Site: table of contents, architecture, memory, battery, gaming, browser tests, metrics and BIOS
+  sections, with diagrams drawn in HTML so they follow the light and dark themes.
+
 ### Removed
 The installer now covers only what this laptop still needs: `playwright`,
 `heimdall`, `lemonade`, `commands`. `ai` manages only `lemond` and the two
