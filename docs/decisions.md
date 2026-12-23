@@ -3,7 +3,28 @@
 Why each pin and workaround exists. Every one of these was discovered by
 something failing, not by reading docs — in three cases the docs were wrong.
 
+> **2026-12-23: modules removed.** halomarchy now installs only `playwright`,
+> `heimdall`, `lemonade` and `commands`. Removed:
+>
+> - `strata`, `strix-llama`, `ollama`: superseded by Qwen4-35B-A3B on the
+>   Halogen engine inside Lemonade, the default since 2026-12-13.
+> - `unsloth`: unused.
+> - `power` (`kinn-cpu-cap`, held `balanced` profile): unused, and it would
+>   fight Omarchy's automatic power-saver on battery.
+> - `webcam` (ISP4 DKMS): the driver is in-tree since kernel 7.2.
+> - `packages` (ROCm SDK, PyTorch ROCm, JDK, uv) and `environment`
+>   (`/etc/profile.d/rocm.sh`, shims): nothing on the host uses ROCm now.
+>   Lemonade ships its own runtime and Halogen runs in Docker. Language
+>   runtimes come from `omarchy-install-dev-env`.
+> - `gaming`: Omarchy provides it (`omarchy-install-gaming-steam`,
+>   `omarchy-install-gaming-tools`).
+>
+> The numbered decisions below about removed modules are kept as history.
+> Each one is marked. The numbering is unchanged.
+
 ## 1. torch from `rocm7.2`, not the documented `rocm6.4`
+
+*Historical: the `unsloth` and `packages` modules were removed on 2026-12-23.*
 
 **Unsloth's install guide is broken on this GPU.** It says:
 
@@ -24,10 +45,14 @@ Unsloth genuinely supports gfx1151 — their *wheel pin* is what's stale.
 
 ## 2. torch **2.12.1**, not 2.13
 
+*Historical: the `unsloth` and `packages` modules were removed on 2026-12-23.*
+
 `unsloth_zoo` declares `torch<2.13.0`. 2.13.0+rocm7.2 exists and works, but
 installing it puts pip in a permanently unsatisfiable state.
 
 ## 3. `triton-rocm==3.7.1`, exactly one copy
+
+*Historical: the `unsloth` and `packages` modules were removed on 2026-12-23.*
 
 ```mermaid
 flowchart TD
@@ -55,11 +80,15 @@ torch it sits next to.
 
 ## 4. `bitsandbytes` from the continuous-release preview
 
+*Historical: the `unsloth` module was removed on 2026-12-23.*
+
 Releases **≤ 0.49.2 have a 4-bit decode NaN bug on every AMD GPU.** The preview
 wheel reports itself as `0.50.2.dev0`. Upstream is explicit that this step uses
 `pip`, not `uv`.
 
 ## 5. No `xformers`, no `torchao`
+
+*Historical: the `unsloth` module was removed on 2026-12-23.*
 
 Neither has a `rocm7.2` wheel, and the `rocm6.4` builds hard-pin torch 2.8.0 —
 which brings back problem #1. torch SDPA is the fallback. Unsloth reports
@@ -67,12 +96,16 @@ which brings back problem #1. torch SDPA is the fallback. Unsloth reports
 
 ## 6. `amdsmi`, not `rocm-smi-lib`
 
+*Historical: the `packages` module was removed on 2026-12-23.*
+
 Several guides say `pacman -S rocm-smi-lib` "provides amd-smi". It does not —
 it ships exactly one binary, `/opt/rocm/bin/rocm-smi`. The package is
 **`amdsmi`**. Tools that shell out to `amd-smi` silently fall back or report
 nothing until it exists.
 
 ## 7. `/usr/local/bin` shims for `rocminfo` and `hipcc`
+
+*Historical: the `environment` and `ollama` modules were removed on 2026-12-23.*
 
 `/etc/profile.d/rocm.sh` only runs for **login shells**. `bitsandbytes` shells
 out to `rocminfo` at import, so anything started otherwise — a Jupyter kernel,
@@ -102,17 +135,23 @@ is simply wrong.
 
 ## 10. `TORCH_ROCM_AOTRITON_ENABLE_EXPERIMENTAL=1`
 
+*Historical: the `environment` and `unsloth` modules were removed on 2026-12-23.*
+
 Flash/mem-efficient attention on RDNA 3.5 is gated behind this flag. Measured
 **2× faster** LoRA steps (3.1 s → 1.5 s for 5 steps) with an identical loss
 curve. Off by default; set in `files/profile.d/rocm.sh`.
 
 ## 11. Ollama context length
 
+*Historical: the `ollama` module was removed on 2026-12-23.*
+
 Ollama sizes default context from available VRAM — with 54.9 GiB of GTT that
 meant `num_ctx=262144` and **41 GB resident for a 4B model**. The drop-in pins
 `OLLAMA_CONTEXT_LENGTH=8192`.
 
 ## 12. Webcam: vendored ISP4 sources, and a hard removal at 7.2
+
+*Historical: the `webcam` module was removed on 2026-12-23.*
 
 The ZBook's MIPI webcam needs the AMD ISP4 capture driver, which merged
 upstream in **Linux 7.2**. Below that, the AUR `amdisp4-dkms` package is
@@ -153,6 +192,8 @@ Note the out-of-tree module is named `amd_capture`, not the in-tree
 the first frames being near-black is normal, not a fault.
 
 ## 13. The unsloth *service* is Studio, not the venv
+
+*Historical: the `unsloth` module was removed on 2026-12-23.*
 
 `ai start unsloth` has to start something, and the venv at `~/ai/unsloth` is a
 library — importable, not runnable. Unsloth **Studio** is the daemon: it serves
@@ -260,6 +301,8 @@ Keep the flags in the project config too (MindCraft does): CI runners have
 no wrapper, and a GPU runner benefits from the same switches.
 
 ## 16. CPU clock cap: the ZBook powers off under boost bursts
+
+*Historical: the `power` module was removed on 2026-12-23.*
 
 Twice in two days (2026-09-06 22:02, 2026-09-07 07:50) the ZBook Ultra G1a
 went from running to *off* in an instant: no panic, no thermal message, the

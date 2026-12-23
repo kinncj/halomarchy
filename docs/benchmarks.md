@@ -2,7 +2,9 @@
 
 Ryzen AI MAX+ PRO 395 · Radeon 8060S (gfx1151) · 128 GB unified.
 
-## Inference — Qwen4-35B-A3B (sparse MoE): the default
+## Inference — Qwen4-35B-A3B (sparse MoE): current default
+
+This is what halomarchy sets up today, and the default since 2026-12-13.
 
 Exactly what runs:
 
@@ -55,9 +57,17 @@ not pass through. The same image run by hand with 16 slots reached 220 at 8 and
 **320 at 16** streams, with single-stream speed unchanged. Halogen 0.23+ defaults to
 8 slots.
 
+## History: earlier engines and models
+
+Everything below this point is history. It is kept because the numbers were
+measured and still explain the hardware. The Strata, strix-llama, Ollama and
+Unsloth modules, and the ROCm/PyTorch packages behind the training figures,
+were removed from halomarchy on 2026-12-23. Qwen4-35B-A3B on Halogen (above)
+superseded them.
+
 ## Inference — Qwen3.8-27B, Q4, MTP weights (before 2026-12-13)
 
-**Current: Lemonade, llama.cpp Vulkan.** Controlled sweep, same flags, 64k
+**Then current: Lemonade, llama.cpp Vulkan.** Controlled sweep, same flags, 64k
 context, only the variable under test changing:
 
 | Config | Decode |
@@ -122,8 +132,9 @@ Two measurement traps worth inheriting:
   Lemonade's 24.6 — the honest same-instrument pair. The table above is the
   engine measuring itself on different prompts.
 
-Setup, the two flags that prevent an out-of-memory kill, and why hugepages must
-*not* be reserved: [strata.md](strata.md).
+The Strata setup guide (the two flags that prevent an out-of-memory kill, and
+why hugepages must *not* be reserved) was removed with the `strata` module on
+2026-12-23. It remains in git history.
 
 ```mermaid
 flowchart LR
@@ -157,7 +168,8 @@ compute-bound — worth keeping for long prompts.
 | Loss | 5.1551 → 3.8377 (identical both ways) |
 | Peak VRAM | 0.71 GiB |
 
-That flag is set in `files/profile.d/rocm.sh`.
+That flag was set in `files/profile.d/rocm.sh`, removed with the `environment`
+module on 2026-12-23.
 
 ## Dead ends on RDNA 3.5
 

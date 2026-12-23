@@ -8,7 +8,7 @@ flowchart BT
         CPU["Ryzen AI MAX+ PRO 395<br/>32 threads"]
         IGPU["Radeon 8060S iGPU<br/>gfx1151 · RDNA 3.5"]
         NPU["XDNA NPU<br/>RyzenAI-npu5"]
-        MEM["128 GB unified<br/>109 GiB visible"]
+        MEM["128 GB unified"]
     end
 
     subgraph KERN["Kernel drivers"]
@@ -17,31 +17,31 @@ flowchart BT
     end
 
     subgraph RT["Userspace runtimes"]
-        ROCM["ROCm 7.2.4<br/>HIP · rocBLAS · MIOpen · RCCL"]
+        LROCM["Lemonade's own ROCm<br/>(shipped with the server)"]
+        DOCKER["Docker<br/>Halogen container"]
         RADV["Mesa RADV<br/>Vulkan"]
     end
 
     subgraph TOOL["Engines"]
-        OLLAMA["Ollama<br/>llama.cpp"]
-        LEMON["Lemonade<br/>llama.cpp + own ROCm 7.14"]
-        TORCH["PyTorch 2.12.1+rocm7.2<br/>Triton 3.7.1"]
+        LEMON["Lemonade<br/>:13305"]
+        HALOGEN["Halogen<br/>Qwen4-35B-A3B"]
+        CHROME["Playwright Chromium<br/>ANGLE → Vulkan"]
     end
 
     subgraph APP["Consumers"]
-        UNSLOTH["Unsloth<br/><i>training</i>"]
         AGENTS["opencode · agents<br/><i>OpenAI-compatible HTTP</i>"]
-        JAVA["Java / C++ / Python"]
-        STEAM["Steam · Proton"]
+        TESTS["browser tests<br/><i>WebGL on the GPU</i>"]
     end
 
     CPU & IGPU & MEM --> AMDGPU
     NPU --> XDNA
-    AMDGPU --> ROCM & RADV
-    ROCM --> OLLAMA & LEMON & TORCH
-    RADV --> STEAM
-    TORCH --> UNSLOTH
-    OLLAMA & LEMON --> AGENTS & JAVA
-    XDNA -.->|"no util counter,<br/>no PyTorch path"| TORCH
+    AMDGPU --> LROCM & DOCKER & RADV
+    LROCM --> LEMON
+    DOCKER --> HALOGEN
+    LEMON -->|"runs"| HALOGEN
+    RADV --> CHROME
+    LEMON --> AGENTS
+    CHROME --> TESTS
 
     classDef hw fill:#3d1f1f,stroke:#ff6b6b,color:#fff
     classDef k  fill:#1e3a5f,stroke:#4a9eff,color:#fff
@@ -50,14 +50,18 @@ flowchart BT
     classDef a  fill:#3d3416,stroke:#fbbf24,color:#fff
     class CPU,IGPU,NPU,MEM hw
     class AMDGPU,XDNA k
-    class ROCM,RADV r
-    class OLLAMA,LEMON,TORCH t
-    class UNSLOTH,AGENTS,JAVA,STEAM a
+    class LROCM,DOCKER,RADV r
+    class LEMON,HALOGEN,CHROME t
+    class AGENTS,TESTS a
 ```
 
+No ROCm SDK is installed on the host. Lemonade ships the ROCm runtime its
+llama.cpp backend needs, and Halogen brings its own inside the container.
+Gaming (Steam, lib32 Vulkan, gamemode, MangoHud) and language runtimes come
+from Omarchy, not from this repo.
+
 The NPU is driver-present but a dead end: `amdxdna` exposes no utilisation
-counter and there is no PyTorch path to it. ROCm enumerates it as an HSA agent;
-nothing consumes it.
+counter and nothing here consumes it.
 
 ## Memory: the number that actually constrains you
 
@@ -67,7 +71,7 @@ flowchart LR
     VIS --> VRAM["16 GiB<br/>VRAM carve-out"]
     VIS --> GTT["54.9 GiB<br/>GTT (~50% of RAM)"]
     VIS --> HOST["~54 GiB<br/>host"]
-    GTT --> USABLE["what Ollama<br/>reports as VRAM"]
+    GTT --> USABLE["what the GPU<br/>can address"]
 
     classDef n fill:#1e3a5f,stroke:#4a9eff,color:#fff
     classDef h fill:#1a3d2e,stroke:#4ade80,color:#fff
@@ -82,16 +86,14 @@ kernel cmdline if a model needs more than ~55 GiB resident.
 
 ```mermaid
 flowchart LR
-    S(["./install.sh"]) --> M0["packages"] --> M1["environment"] --> MW["webcam"]
-    MW --> M2["gaming"] --> M3["heimdall"] --> M4["ollama"]
-    M4 --> M5["lemonade"] --> M6["unsloth"] --> M7["commands"] --> E(["ai status"])
+    S(["./install.sh"]) --> M1["playwright"] --> M2["heimdall"]
+    M2 --> M3["lemonade"] --> M4["commands"] --> E(["ai status"])
 
     classDef s fill:#2d1b4e,stroke:#a970ff,color:#fff
     classDef m fill:#1e3a5f,stroke:#4a9eff,color:#fff
     class S,E s
-    class M0,M1,MW,M2,M3,M4,M5,M6,M7 m
+    class M1,M2,M3,M4 m
 ```
 
-Ordering is load-bearing in two places: `environment` must precede
-`unsloth` (bitsandbytes needs `rocminfo` on PATH), and `packages` must
-precede everything (it installs `uv` and the ROCm toolchain).
+Each module stands alone. `commands` runs last so `ai` lands on PATH only
+after the units it controls exist.

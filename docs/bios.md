@@ -32,9 +32,11 @@ flowchart TD
 
 ## 1. Secure Boot — disable
 
-The DKMS webcam module is unsigned, and Secure Boot with module signing
-enforced will refuse to load it. Out-of-tree kernel modules generally need
-either Secure Boot off or your own MOK enrolment.
+This was originally required for the unsigned DKMS webcam module, which
+Secure Boot with module signing enforced refuses to load. Since kernel 7.2 the
+webcam driver is in-tree and halomarchy installs no out-of-tree modules, but
+any out-of-tree kernel module still needs either Secure Boot off or your own
+MOK enrolment.
 
 **Security → Secure Boot Configuration → Secure Boot: Disable**
 
@@ -143,8 +145,9 @@ Secure Boot and TPM keep their install-time values. Only Pluton changes back.
   firmware update, especially Pluton.
 - **`fwupd`** can update this machine's firmware from Linux
   (`fwupdmgr get-devices`, `fwupdmgr update`). Re-verify the settings after.
-- The **webcam** needs the ISP4 driver; on kernels below 7.2 that means an
-  unsigned DKMS module, which is the direct reason Secure Boot stays off. See
-  [decisions.md](decisions.md) §12.
+- The **webcam** uses the ISP4 driver, in-tree since kernel 7.2. On older
+  kernels it was an unsigned DKMS module, which is why this guide turns Secure
+  Boot off. The `webcam` module that handled it was removed on 2026-12-23; see
+  [decisions.md](decisions.md) §12 for the history.
 - Nothing in this repository changes firmware settings. `install.sh` will not
   touch your BIOS — these steps are manual, by design.

@@ -3,20 +3,19 @@
 ## Scope
 
 This repository is a provisioning tool: shell scripts that install packages,
-write systemd units, and fetch sources. It ships no long-running network
+and write systemd units. It ships no long-running network
 service of its own. The relevant attack surface is:
 
 - **Elevated commands.** The installer calls `sudo` for pacman, systemd units
   and files under `/etc`. Every such call goes through a verb in
   `installers/_lib.sh`, so `--dry-run` shows exactly what would run.
-- **Fetched sources.** `installers/webcam.sh` downloads the AMD ISP4 driver
-  from the kernel tree and **verifies every file against a sha256 manifest**
-  before use. A mismatch aborts the install; it will not build unverified code.
-- **AUR packages.** `heimdall-*-bin` and `amdisp4-dkms` are built from the AUR
-  via `yay`. AUR PKGBUILDs are user-submitted — review them as you would any.
-- **Local services.** Ollama (`:11434`) and Lemonade (`:13305`) bind to
-  loopback. Do not expose them to a LAN or the internet; neither authenticates
-  by default.
+- **AUR packages.** `heimdall-*-bin` are built from the AUR via `yay`. AUR
+  PKGBUILDs are user-submitted — review them as you would any.
+- **Container images.** Lemonade pulls the Halogen image into Docker when its
+  `halogen:rocm` backend is installed. Membership of the `docker` group is
+  root-equivalent; grant it knowing that.
+- **Local services.** Lemonade (`:13305`) binds to loopback. Do not expose it
+  to a LAN or the internet; it does not authenticate by default.
 
 ## Reporting a vulnerability
 
@@ -31,7 +30,7 @@ Please include:
 - what an attacker could actually do
 - the file and line
 - `./install.sh --dry-run --all` output, if the installer is involved
-- your kernel and machine (`uname -r`, `rocminfo | grep gfx`)
+- your kernel and machine (`uname -r`, `vulkaninfo --summary`)
 
 There is no SLA, but security issues get looked at before features.
 
@@ -49,8 +48,8 @@ There is no SLA, but security issues get looked at before features.
 
 ## Hardening notes
 
-- Nothing here disables Secure Boot, and the DKMS module is unsigned — if you
-  run Secure Boot with module signing enforced, you must sign it yourself.
+- Nothing here changes Secure Boot; the BIOS settings the laptop needs are in
+  [docs/bios.md](docs/bios.md).
 - `--overwrite` is used exactly once, scoped to a single icon file, to work
   around an Arch packaging conflict. See
   [docs/decisions.md](docs/decisions.md) §8.

@@ -805,21 +805,16 @@ curl -s localhost:13305/api/v1/models   <span class="c"># Qwen4-35B-A3B-Halogen 
   <div class="wrap">
     <p class="eyebrow">halomarchy</p>
     <h2>The rest of the box</h2>
-    <p>halomarchy is the installer and service layer behind all of this: AI and gaming on a Strix Halo machine running Arch / Omarchy,
-      one module at a time, with every claim measured on the hardware.</p>
+    <p>halomarchy is the installer and service layer behind all of this: local AI on a Strix Halo machine running Arch / Omarchy,
+      one module at a time, with every claim measured on the hardware. Gaming and language runtimes come from Omarchy itself.</p>
     <div class="card table-wrap">
       <table>
         <thead><tr><th>Module</th><th>What it sets up</th></tr></thead>
         <tbody>
           <tr class="hi"><td><code>lemonade</code></td><td>Lemonade Server on <code>:13305</code> with its own gfx1151 ROCm runtime, plus the Halogen backend for Qwen4-35B-A3B. On demand, not at boot</td></tr>
-          <tr><td><code>strata</code></td><td>Strata on Qwen3.8-Flash-Next, a 177B sparse MoE, on <code>:13306</code></td></tr>
-          <tr><td><code>strix-llama</code></td><td>llama.cpp with speculative prefill: 3.3x faster first token at 32k, lossy, with a retrieval test that gates it</td></tr>
-          <tr><td><code>ollama</code></td><td>Ollama on ROCm, <code>:11434</code></td></tr>
-          <tr><td><code>unsloth</code></td><td>4-bit LoRA fine-tuning on wheels that actually contain gfx1151, plus Unsloth Studio</td></tr>
-          <tr><td><code>gaming</code></td><td>Mesa RADV, the 32-bit stack for Proton, GameMode, MangoHud, Steam</td></tr>
           <tr><td><code>playwright</code></td><td>Playwright Chromium rendering WebGL on the GPU instead of SwiftShader</td></tr>
-          <tr><td><code>power</code></td><td>A CPU clock cap that survives boot and resume, and a held power profile</td></tr>
-          <tr><td><code>commands</code></td><td><code>ai</code>: start, stop and inspect every model service, user or system, with one command</td></tr>
+          <tr><td><code>heimdall</code></td><td>Host metrics (CPU and GPU power, thermals) streamed to a hub</td></tr>
+          <tr><td><code>commands</code></td><td><code>ai</code>: start, stop and inspect every service, user or system, with one command</td></tr>
         </tbody>
       </table>
     </div>

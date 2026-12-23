@@ -5,22 +5,15 @@
 # Provision this machine's AI + gaming stack (Strix Halo / gfx1151).
 #
 # Modules (run in this order unless --target is passed):
-#   packages        ROCm toolchain, PyTorch, JDK, uv
-#   environment     /etc/profile.d/rocm.sh + PATH shims
-#   webcam          AMD ISP4 driver (DKMS below kernel 7.2, in-tree at/above)
-#   gaming          Vulkan/RADV, lib32 stack, gamemode, mangohud, Steam
 #   playwright      Playwright Chromium on the GPU (ANGLE/Vulkan), machine-wide
-#   power           CPU clock cap + balanced profile (no more instant power-offs)
 #   heimdall        metrics daemon + privileged helper
-#   ollama          Ollama (ROCm) on :11434
-#   lemonade        Lemonade Server on :13305
-#   unsloth         pinned venv for fine-tuning + Studio service
+#   lemonade        Lemonade Server on :13305, Halogen engine for Qwen4-35B-A3B
 #   commands        expose `ai` on PATH
 #
 # Usage:
 #   ./install.sh                     # interactive, all modules
 #   ./install.sh --all               # non-interactive, all modules
-#   ./install.sh --target ollama     # one module (repeatable)
+#   ./install.sh --target lemonade   # one module (repeatable)
 #   ./install.sh --dry-run           # print what would happen, change nothing
 #   ./install.sh --uninstall         # tear down services and wiring
 #   ./install.sh --no-animation      # skip the animated logo / spinners
@@ -84,10 +77,10 @@ gpu=$(printf '%s' "$gpu" | awk -F: '/Name:.*gfx/ && !seen {gsub(/ /,"",$2); prin
 [ -n "$gpu" ] && log "${C_DIM}gpu:${C_RESET}  ${C_CYAN}${gpu}${C_RESET}"
 
 # ── module order is load-bearing ──────────────────────────────────────────────
-# environment must precede unsloth (bitsandbytes needs rocminfo on PATH);
-# gaming must precede playwright (its Chromium wrapper needs the RADV ICD);
-# packages must precede everything (installs uv and the ROCm toolchain).
-KNOWN_MODULES=(packages environment webcam gaming playwright power heimdall ollama lemonade strata unsloth commands)
+# Gaming, ROCm and language runtimes are not ours to install: Omarchy does it
+# (omarchy-install-gaming-steam, omarchy-install-dev-env), and the inference
+# engines bring their own ROCm runtime.
+KNOWN_MODULES=(playwright heimdall lemonade commands)
 
 if [ "${#TARGETS[@]}" -eq 0 ]; then
     log ""
@@ -114,10 +107,6 @@ fi
 PLAN_FILE="$(mktemp)"; trap 'rm -f "$PLAN_FILE"' EXIT
 export REPO_DIR DRY_RUN UNINSTALL TUI_NO_ANIM PLAN_FILE
 export HEIMDALL_HUB="${HEIMDALL_HUB:-}"
-export KINN_VENV="${KINN_VENV:-$HOME/ai/unsloth}"
-export KINN_STUDIO_BIN="${KINN_STUDIO_BIN:-$HOME/.local/bin/unsloth}"
-export KINN_CPU_CAP_MHZ="${KINN_CPU_CAP_MHZ:-3000}"
-export KINN_POWER_PROFILE="${KINN_POWER_PROFILE:-balanced}"
 
 exit_code=0
 declare -a SUMMARY_TOOL SUMMARY_STATUS SUMMARY_DETAIL

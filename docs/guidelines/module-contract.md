@@ -9,7 +9,7 @@ sequenceDiagram
     participant I as install.sh
     participant M as installers/&lt;name&gt;.sh
     participant L as _lib.sh
-    participant S as pacman / systemd / pip
+    participant S as pacman / systemd
 
     I->>I: parse flags, order KNOWN_MODULES
     I->>M: bash installer (DRY_RUN, UNINSTALL, REPO_DIR exported)
@@ -45,7 +45,8 @@ file_install "$REPO_DIR/files/x.conf" /etc/x.conf
 unit_enable some.service
 ```
 
-Then add the module name to `KNOWN_MODULES` in `install.sh`.
+Then add the module name to `KNOWN_MODULES` in `install.sh`. Today that list
+is `playwright heimdall lemonade commands`.
 
 ## Rules
 
@@ -57,9 +58,9 @@ Then add the module name to `KNOWN_MODULES` in `install.sh`.
 4. **Every mutating action reports through `plan`.** No `plan` call means the
    item vanishes from the tally, so the plan under-reports.
 5. **Handle `UNINSTALL=1` first**, before any state inspection.
-6. **Expensive, non-previewable work short-circuits in dry-run.** The `unsloth`
-   module reports the resulting state and exits rather than claiming success
-   for pip steps that never ran.
+6. **Expensive, non-previewable work short-circuits in dry-run.** The
+   `lemonade` module skips its backend downloads (`lemonade backends install`)
+   under `DRY_RUN=1` rather than claiming success for steps that never ran.
 7. **Order dependencies explicitly.** `KNOWN_MODULES` order is load-bearing;
    comment the reason when it isn't obvious.
 

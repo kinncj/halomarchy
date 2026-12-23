@@ -9,5 +9,5 @@ The look of the installer is built on the TUI from
 
 This project is glue around other people's work. See the
 [credits table](README.md#credits--vendors) for the projects that do the
-actual lifting — AMD (ROCm, Lemonade, the ISP4 driver), Unsloth, Ollama,
-llama.cpp, PyTorch, Triton, bitsandbytes, Mesa/RADV, Arch Linux and Omarchy.
+actual lifting — AMD Lemonade, Halogen, llama.cpp, Mesa/RADV, Playwright,
+Heimdall, Tailscale, Arch Linux and Omarchy.

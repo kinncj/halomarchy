@@ -33,6 +33,24 @@ Notable changes to this project. Format loosely follows
   self-contained launcher — a copied `llama-server` otherwise keeps resolving
   against the build tree and exits 127 under a clean environment.
 
+### Removed
+The installer now covers only what this laptop still needs: `playwright`,
+`heimdall`, `lemonade`, `commands`. `ai` manages only `lemond` and the two
+Heimdall units.
+- `strata`, `strix-llama` and `ollama`: superseded by Qwen4-35B-A3B on Halogen
+  inside Lemonade, the default since 2026-12-13 (106 tok/s decode, 10.5 s to
+  first answer at 31k, 21.7 GiB, 5/5 needles at 243k).
+- `unsloth` (LoRA venv and Unsloth Studio service): unused on this laptop.
+- `power` (`kinn-cpu-cap` clock cap and held `balanced` profile): unused, and
+  holding `balanced` would fight Omarchy's automatic power-saver on battery.
+- `webcam` (AMD ISP4 DKMS driver): in-tree since kernel 7.2, loads on its own.
+- `packages` (ROCm SDK, PyTorch ROCm, JDK, uv) and `environment`
+  (`/etc/profile.d/rocm.sh`, `rocminfo`/`hipcc` shims): nothing on the host uses
+  ROCm any more. Lemonade ships its own runtime and Halogen runs in Docker. JDK
+  and Python come from `omarchy-install-dev-env java|python`.
+- `gaming` (Steam, lib32 Vulkan, gamemode, MangoHud): Omarchy provides it with
+  `omarchy-install-gaming-steam` and `omarchy-install-gaming-tools`.
+
 ### Changed
 - `lemonade` installer no longer enables `lemond` at boot. A coding-grade model
   holds ~17 GB resident and this is a laptop before it is a server; Lemonade

@@ -126,12 +126,9 @@ t_dryrun_exits_clean() {
 
 t_dryrun_changes_nothing() {
     # Snapshot the things the installer would touch, then prove they are intact.
-    local targets=(/etc/profile.d/rocm.sh /etc/systemd/system/heimdall-daemon.service
-                   /etc/systemd/system/ollama.service.d/override.conf
-                   "$HOME/.local/bin/ai" /usr/src/amdisp4-8/dkms.conf
-                   "$HOME/.config/systemd/user/unsloth-studio.service"
-                   "$HOME/.config/systemd/user/playwright-gpu.path" "$HOME/.local/bin/playwright-gpu"
-                   /etc/kinn/cpu-cap /etc/systemd/system/kinn-cpu-cap.service /usr/local/bin/kinn-cpu-cap)
+    local targets=(/etc/systemd/system/heimdall-daemon.service
+                   "$HOME/.local/bin/ai"
+                   "$HOME/.config/systemd/user/playwright-gpu.path" "$HOME/.local/bin/playwright-gpu")
     local before after t
     before=$(for t in "${targets[@]}"; do
                  [ -e "$t" ] && printf '%s %s\n' "$t" "$(sha256sum "$t" 2>/dev/null | awk '{print $1}')"
@@ -206,47 +203,14 @@ t_ai_status_survives_the_loop() {
 t_ai_registry_rendered() {
     local out u bad=0
     out="$("$REPO_DIR/bin/ai" help 2>&1)$("$REPO_DIR/bin/ai" list 2>&1)"
-    for u in lemond strata unsloth-studio ollama heimdall-helper heimdall-daemon; do
+    for u in lemond heimdall-helper heimdall-daemon; do
         awk -v u="$u" 'index($0, u) {found=1} END{exit !found}' <<<"$out" \
             || { echo "$u missing from ai help/list"; bad=1; }
     done
-    # Group aliases must resolve; `unsloth` is the one people will reach for.
-    [ "$("$REPO_DIR/bin/ai" list 2>&1 | awk '/unsloth-studio/{n++} END{print n+0}')" -gt 0 ] \
-        || { echo "unsloth alias does not resolve"; bad=1; }
+    # Group aliases must resolve; `lemonade` is the one people will reach for.
+    [ "$("$REPO_DIR/bin/ai" list 2>&1 | awk '/lemond/{n++} END{print n+0}')" -gt 0 ] \
+        || { echo "lemonade alias does not resolve"; bad=1; }
     [ "$bad" -eq 0 ] && echo "every unit rendered in help and list"
-    return $bad
-}
-
-# The three entries in the Strata run config that are not tuning. Dropping
-# --mmap-experts cost this machine an OOM kill that took the desktop with it;
-# dropping reasoning_effort makes every client that does not send one get an
-# empty answer with no error. A template is the only copy a rebuilt machine
-# gets, so assert its content rather than trusting a comment to be read.
-t_strata_profile_template() {
-    local tpl="$REPO_DIR/files/strata/flash-next.json.in" bad=0 out
-    [ -f "$tpl" ] || { echo "no profile template"; return 2; }
-    out=$(python3 - "$tpl" <<'PYEOF'
-import json, sys
-cfg = json.load(open(sys.argv[1]))
-args = cfg.get("args", [])
-bad = []
-if "--mmap-experts" not in args:
-    bad.append("--mmap-experts")
-if not any(a == "--ple-io" and args[i + 1] == "direct"
-           for i, a in enumerate(args) if i + 1 < len(args)):
-    bad.append("--ple-io direct")
-if cfg.get("reasoning_effort") != "none":
-    bad.append('reasoning_effort: "none"')
-for key in ("exe", "tokenizer"):
-    if not isinstance(cfg.get(key), str) or not cfg[key]:
-        bad.append(key)
-print("missing: " + ", ".join(bad) if bad else "template keeps all three non-negotiables")
-raise SystemExit(1 if bad else 0)
-PYEOF
-) || bad=1
-    echo "$out"
-    # A placeholder left unrendered would install a profile the engine cannot read.
-    grep -q '@STRATA_HOME@' "$tpl" || { echo "template has no @STRATA_HOME@ placeholder"; bad=1; }
     return $bad
 }
 
@@ -280,18 +244,6 @@ t_publish_spdx_headers() {
     done
     [ "$bad" -eq 0 ] && echo "SPDX headers present"
     return $bad
-}
-
-t_publish_vendored_license_intact() {
-    local f n=0
-    for f in "$REPO_DIR"/files/webcam/isp4/*.c "$REPO_DIR"/files/webcam/isp4/*.h; do
-        [ -e "$f" ] || continue
-        awk 'NR<=3 && /SPDX-License-Identifier: GPL-2.0/{found=1} END{exit !found}' "$f" \
-            || { echo "vendored file lost its GPL tag: $(basename "$f")"; return 1; }
-        n=$((n+1))
-    done
-    [ "$n" -eq 0 ] && { echo "no vendored sources"; return 2; }
-    echo "$n vendored files keep GPL-2.0+ tags"
 }
 
 # ── run ──────────────────────────────────────────────────────────────────────

@@ -1,6 +1,6 @@
 ---
 name: stack-doctor
-description: Diagnoses failures in the local ROCm/AI stack on gfx1151 — HIP errors, triton shadowing, missing GPU metrics, services that will not start. Use when something in the AI stack is broken and the cause is not obvious.
+description: Diagnoses failures in the local AI stack on gfx1151 — Lemonade and Halogen not serving, a missing model, missing GPU metrics, services that will not start. Use when something in the AI stack is broken and the cause is not obvious.
 tools: Bash, Read, Grep, Glob
 model: sonnet
 ---
@@ -21,11 +21,12 @@ which you did not.
 
 | Symptom | Almost certainly |
 |---|---|
-| `HIP error: invalid device function` | wheel lacks gfx1151 — check `torch.cuda.get_arch_list()` |
-| `cannot get address for 'hipDrvLaunchKernelEx'` | triton built for ROCm 7.x against a 6.4 runtime |
-| `Triton is not supported ... roll back to CPU` | triton/torch mismatch; check for two triton distributions |
+| `Qwen4-35B-A3B-Halogen` missing from `/api/v1/models` | lemond is using Podman, not Docker — see `docs/services.md` |
+| Halogen backend fails to install | Lemonade older than 2026.50.10, or Docker not running |
+| Halogen backend cannot reach Docker | user not in the `docker` group yet (needs a new login) |
+| HTTP 400 on a chat request | `reasoning_effort: "medium"`; Qwen4 accepts `none`/`low`/`high`/`xhigh` |
+| empty `content`, `finish_reason: length` | the model spent its budget thinking; send `reasoning_effort: "none"` |
 | `gpu.util`/`gpu.vram` unavailable citing **nvidia-smi** | AMD fallback not reached; sysfs `gpu_busy_percent` is readable |
-| `Could not detect ROCm GPU architecture` | `rocminfo` not on PATH in a non-login context |
 | `power.total` == `power.gpu` | heimdall-helper not running; RAPL is `0400 root:root` |
 | service inactive after boot | unit not `enable`d, only `start`ed |
 
@@ -33,8 +34,8 @@ which you did not.
 
 - A missing metric is not the same as a metric reading zero. Check whether the
   field is absent before concluding the value is wrong.
-- `pip list` showing a package does not mean that version is what imports —
-  check `module.__file__` and `__version__` when shadowing is suspected.
-- Never recommend relaxing a pin in `installers/unsloth.sh` to make an error go
+- `free`'s "used" column and `docker stats` both count page cache. `available`
+  is the number that means anything.
+- Never recommend relaxing a pin or removing a workaround to make an error go
   away without checking `docs/decisions.md` for why it exists.
 - Report what you could not determine rather than guessing.

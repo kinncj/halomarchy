@@ -33,7 +33,7 @@ A workaround without a recorded reason will be asked to justify itself.
 
 Open an issue: <https://github.com/kinncj/halomarchy/issues>. Include:
 
-- `uname -r`, and the output of `rocminfo | grep gfx`
+- `uname -r`, and the output of `vulkaninfo --summary`
 - your machine (ZBook G1a, Framework Desktop, GMKtec EVO-X2, …)
 - `./install.sh --dry-run --all` output
 - the exact error text, not a paraphrase
@@ -41,8 +41,8 @@ Open an issue: <https://github.com/kinncj/halomarchy/issues>. Include:
 ## Other hardware
 
 Non-ZBook Ryzen AI MAX machines are welcome — open an issue with what worked
-and what didn't, even if you don't have a patch. The ROCm, inference and gaming
-modules should apply unchanged; `webcam` is ZBook-specific. If a module needs
+and what didn't, even if you don't have a patch. The modules should apply
+unchanged. If a module needs
 to branch on hardware, branch explicitly and say so in `module_describe`-level
 comments rather than silently degrading.
 
