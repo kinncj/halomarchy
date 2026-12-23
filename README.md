@@ -57,7 +57,7 @@ ai status                  # what's running
 | `power` | CPU clock cap that survives boot and resume, plus a held `balanced` profile — the ZBook powers off instantly under all-core boost bursts |
 | `heimdall` | host metrics (CPU/GPU power, thermals) streamed to a hub |
 | `ollama` | **Ollama** on ROCm, `:11434`, OpenAI-compatible |
-| `lemonade` | **AMD Lemonade Server**, `:13305`, its own gfx1151 ROCm runtime — on-demand, not enabled at boot (`LEMOND_AUTOSTART=1` to change) |
+| `lemonade` | **AMD Lemonade Server**, `:13305`, its own gfx1151 ROCm runtime, plus the **Halogen** engine for **Qwen4-35B-A3B** (the default model, 106 tok/s) — on-demand, not enabled at boot (`LEMOND_AUTOSTART=1` to change) |
 | `unsloth` | LoRA fine-tuning venv, pinned to wheels that actually contain gfx1151, plus **Unsloth Studio** as an `ai`-managed service |
 | `strix-llama` | `halo-box/strix-llama.cpp` with speculative prefill — **3.3x faster time-to-first-token** at 32k context; lossy, see `docs/services.md` |
 | `strata` | **Strata** on a sparse MoE (Qwen3.8-Flash-Next), `:13306`, OpenAI + Anthropic APIs — **2.0-2.7x the decode and 4-5x the TTFT** of the dense path, and lossless; on-demand, see [docs/strata.md](docs/strata.md) |
@@ -67,6 +67,8 @@ ai status                  # what's running
 
 | Workload | Result |
 |---|---|
+| **Qwen4-35B-A3B** (sparse MoE, Lemonade + **Halogen**) — the default | **106 tok/s** decode, ~3,100 tok/s prefill, **21.7 GiB** resident |
+| …its time to first answer | **10.5 s / 19.7 s / 36.9 s** at 31k / 60k / 110k; 5/5 planted facts retrieved at 243k |
 | **Qwen3.8-27B** Q4 (Lemonade, llama.cpp **Vulkan**, f16 KV, MTP n=3) | **24.6 / 23.4 / 20.8 tok/s** at 8k / 16k / 32k |
 | …its time to first token | 32.4 s / 67.2 s / **163.8 s** at 8k / 16k / 32k |
 | Qwen3.8-27B Q4 on ROCm (Ollama / Lemonade, older config) | 18.3–18.6 / 17.5–17.6 tok/s |
@@ -81,7 +83,13 @@ are small and measured. On Vulkan, **f16 KV beats q8_0 by 10.4%** (quantised KV 
 a decode *penalty* here) and MTP at n=3 adds ~8% over no speculation; n=4 measured
 *worse* than 3. The ROCm engines sat ~25% lower on the same model.
 
-**A sparse model is the way past it, and it is measured too.** Qwen3.8-Flash-Next
+**A sparse model is the way past it.** **Qwen4-35B-A3B** reads ~3.8B active
+parameters per token: on Halogen it decodes **4.3x the dense 27B** and answers a
+31k-token prompt in **10.5 s instead of 163.8 s**. It is the default since
+2026-12-13; see [docs/benchmarks.md](docs/benchmarks.md) and, for the setup it
+needs, [docs/services.md](docs/services.md#qwen4-35b-a3b-on-halogen).
+
+Before it, Qwen3.8-Flash-Next
 routes 10 of 512 experts per token, so decode reads a fraction of the weights:
 **2.0-2.7x the dense decode**, and prefill that does not decay with depth at all
 (~1,100 tok/s from 8k to 131k). On this laptop the dense path's real cost was

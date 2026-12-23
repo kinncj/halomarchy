@@ -35,5 +35,15 @@ fi
 if have_cmd lemonade && [ "${DRY_RUN:-0}" -ne 1 ]; then
     info "installing llamacpp:rocm backend (~1.7 GB, gfx1151-specific runtime)"
     lemonade backends install llamacpp:rocm || warn "backend install failed; run manually"
+    # Qwen4-35B-A3B on Halogen is the measured default (docs/benchmarks.md). Halogen is
+    # a container image, so it needs Docker, and Lemonade >= 2026.50.10.
+    if have_cmd docker; then
+        info "installing halogen:rocm backend (Halogen container image, for Qwen4-35B-A3B)"
+        lemonade backends install halogen:rocm \
+            || warn "halogen needs Lemonade >= 2026.50.10 and Docker; see docs/services.md"
+        info "then: lemonade pull Qwen4-35B-A3B-Halogen   (~37.5 GB, 19 GB of it stays on SSD)"
+    else
+        info "Docker not found: skipping halogen (Qwen4-35B-A3B); see docs/services.md"
+    fi
 fi
 ok "lemonade on :13305"

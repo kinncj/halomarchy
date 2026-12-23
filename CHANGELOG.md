@@ -6,6 +6,15 @@ Notable changes to this project. Format loosely follows
 ## [Unreleased]
 
 ### Added
+- **Qwen4-35B-A3B on Halogen (inside Lemonade) is the documented default.** Measured on
+  a 395 laptop: 106 tok/s decode against the dense 27B's 25, a 31k-token prompt
+  answered in 10.5 s against 163.8 s, 21.7 GiB resident, 5/5 planted facts retrieved
+  at 243k. It beat Loom on the same model in a real agent session (95% vs 42% of the
+  history reused, 22 vs 68 GiB). The `lemonade` installer now installs the
+  `halogen:rocm` backend when Docker is present. Setup, including the Lemonade
+  version it needs, in `docs/services.md`, with why the Qwen4 model can vanish from
+  Lemonade's model list: lemond prefers Podman whenever it is on `PATH`, while
+  Halogen's image is in Docker.
 - `ai status` now names a non-default inference engine. A custom `*_bin` outlives
   the shell that set it, so `ai start` silently inherits it; an engine chosen for
   speed can be trading away accuracy, which makes it state worth showing.

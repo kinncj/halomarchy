@@ -2,7 +2,47 @@
 
 Ryzen AI MAX+ PRO 395 · Radeon 8060S (gfx1151) · 128 GB unified.
 
-## Inference — Qwen3.8-27B, Q4, MTP weights
+## Inference — Qwen4-35B-A3B (sparse MoE): the default
+
+Measured 2026-12-13 on AC + the `performance` profile, through the same request
+harness for every engine (decode from `usage.completion_tokens`, never SSE chunks),
+runs 2-3 of 3:
+
+| Engine · model | Decode | Prefill @2.6k / 8.7k / 16.9k | First answer @31k / 60k / 110k |
+|---|---|---|---|
+| **Halogen 0.22.4 · Qwen4-35B-A3B** | **106.0 tok/s** | 2,990 / 3,140 / 3,110 | **10.5 / 19.7 / 36.9 s** |
+| Loom · Qwen4-35B-A3B UD-Q4_K_XL | 103.5 | 3,100 / 3,500 / 3,540 | 8.9 / 17.5 / 32.3 s |
+| Strata · Qwen3.8-Flash-Next | 39.1 | 550 / 670 / 685 | — |
+| llama.cpp Vulkan · Qwen3.8-27B (dense) | 25.0 | 315 / 313 / 301 | 163.8 s @32k |
+
+Both Qwen4 engines retrieved **5/5 planted facts** (`tools/needle-retrieval.py`) at 32k
+and 115k, called tools correctly and read images. Halogen then passed 5/5 at 192k and
+**243k** (first send 91 s, memory unchanged), so its context is set to 262,144, its
+maximum.
+
+**The tie between Halogen and Loom was broken by a real agent session**, not a
+benchmark: one coding agent building the same one-shot app, monitored every 2 s.
+
+| | Per 1k tokens written | History reused between turns | Memory held |
+|---|---|---|---|
+| **Halogen** | **9.4 s · 0.18 Wh** | **95%** | **21.7 GiB, flat** |
+| Loom | 14.9 s · 0.30 Wh | 42% | 51.7 → 68.2 GiB |
+
+Loom's cache resumes only at 16,384-token checkpoints, so every agent turn re-reads
+~20k tokens. Its memory is a 19 GiB n-gram table held in GPU memory, a ~16 GiB
+prefill scratch and a 1M-context pool reserved at load. Halogen reads the n-gram
+table from the SSD through the page cache (~1 GiB working set). Both held ~69 W
+package power, ~80 °C, no throttling. Compare per-token figures only: the two runs
+wrote different amounts.
+
+**Several requests at once** (slots kept full for 60 s): Halogen tops out at
+**~180 tok/s total from 4 streams** (100 at 1, 180 at 4, 167 at 8, 180 at 16).
+That ceiling is `HALOGEN_KV_SLOTS=4`, Halogen 0.22.4's default, which Lemonade does
+not pass through. The same image run by hand with 16 slots reached 220 at 8 and
+**320 at 16** streams, with single-stream speed unchanged. Halogen 0.23+ defaults to
+8 slots.
+
+## Inference — Qwen3.8-27B, Q4, MTP weights (before 2026-12-13)
 
 **Current: Lemonade, llama.cpp Vulkan.** Controlled sweep, same flags, 64k
 context, only the variable under test changing:
